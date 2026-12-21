@@ -59,9 +59,6 @@ Documentation
 The package API documentation can be found on
 [pkg.go.dev](https://pkg.go.dev/github.com/usbarmory/peek).
 
-All TamaGo architectures are supported (`amd64`, `arm`, `arm64`, `riscv64`, `loong64`)                                  | CPU architecture register databases and bare metal buses |
-| `soc/nxp/imx6ul`, `soc/nxp/imx8mp`, `soc/sifive/fu540`, `soc/loongson/ls3a5000` | SoC register databases |
-
 Supported architectures
 =======================
 
