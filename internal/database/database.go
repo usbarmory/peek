@@ -591,15 +591,32 @@ func (p *parser) parse(name, src string) error {
 	return nil
 }
 
+func overlaps(a, b []string) bool {
+	for _, x := range a {
+		for _, y := range b {
+			if x == y {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // validate checks database consistency.
 func validate(periphs []*Peripheral) error {
-	names := map[string]bool{}
+	names := map[string][]*Peripheral{}
 
 	for _, ph := range periphs {
-		if names[ph.Name] {
-			return fmt.Errorf("duplicate peripheral %s", ph.Name)
+		// A peripheral may be declared more than once only for disjoint
+		// families, to describe family specific base addresses or
+		// preconditions (e.g. i.MX6UL vs i.MX6ULL UART8).
+		for _, prev := range names[ph.Name] {
+			if len(ph.Fam) == 0 || len(prev.Fam) == 0 || overlaps(ph.Fam, prev.Fam) {
+				return fmt.Errorf("duplicate peripheral %s (variants require disjoint fam=)", ph.Name)
+			}
 		}
-		names[ph.Name] = true
+		names[ph.Name] = append(names[ph.Name], ph)
 
 		regs := map[string]bool{}
 		addrs := map[string]string{}

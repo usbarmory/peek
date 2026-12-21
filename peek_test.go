@@ -161,12 +161,25 @@ func readAll(t *testing.T, e *Explorer) map[string]*Snapshot {
 	return out
 }
 
-func dbFor(t *testing.T, platform, soc string) []*database.Peripheral {
-	e, err := NewWith(platform, soc, mustSim(t, platform, sim.Variants(platform)[0]))
-	if err != nil {
-		t.Fatal(err)
+// dbFor returns the whole database, including the peripheral variants of
+// every family (each explorer only keeps those matching its family).
+func dbFor(t *testing.T, platform, soc string) (periphs []*database.Peripheral) {
+	seen := map[string]bool{}
+
+	for _, v := range sim.Variants(platform) {
+		e, err := NewWith(platform, soc, mustSim(t, platform, v))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range e.Peripherals() {
+			if k := fmt.Sprintf("%s %#x %v", p.Name, p.Base, p.Fam); !seen[k] {
+				seen[k] = true
+				periphs = append(periphs, p)
+			}
+		}
 	}
-	return e.Peripherals()
+
+	return
 }
 
 func TestDatabases(t *testing.T) {
@@ -465,5 +478,45 @@ func TestHTTP(t *testing.T) {
 		}
 
 		srv.Close()
+	}
+}
+
+func TestIMX6ULVariants(t *testing.T) {
+	for _, tc := range []struct {
+		fam  string
+		uart uint64 // UART8 base, 0 if absent
+		enet uint64 // ENET1 clock gate register
+	}{
+		{"UL", 0x02024000, database.CCMCCGR0 + 3*4},
+		{"ULL", 0x02288000, database.CCMCCGR0 + 0*4},
+		{"ULZ", 0, 0},
+	} {
+		e, err := NewPlatform("arm", mustSim(t, "arm", tc.fam))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		uart := byName(e, "UART8")
+		s, err := e.Read("UART8")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.uart == 0 && s.Accessible || tc.uart != 0 && uart.Base != tc.uart {
+			t.Errorf("%s: UART8 base %#x accessible=%v, want %#x", tc.fam, uart.Base, s.Accessible, tc.uart)
+		}
+
+		if tc.enet != 0 && byName(e, "ENET1").Conds[0].Addr != tc.enet {
+			t.Errorf("%s: ENET1 gate %#x, want %#x", tc.fam, byName(e, "ENET1").Conds[0].Addr, tc.enet)
+		}
+
+		n := 0
+		for _, p := range e.Peripherals() {
+			if p.Name == "UART8" {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s: %d UART8 variants listed", tc.fam, n)
+		}
 	}
 }

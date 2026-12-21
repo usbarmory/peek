@@ -43,3 +43,20 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestVariants(t *testing.T) {
+	block := "block B\nreg R 0 w32 \"r\"\nend\n"
+
+	if _, err := load(block + "periph P 0x1000 B fam=UL \"p\"\nperiph P 0x2000 B fam=ULL,ULZ \"p\""); err != nil {
+		t.Errorf("disjoint variants rejected: %v", err)
+	}
+
+	for _, src := range []string{
+		"periph P 0x1000 B fam=UL,ULL \"p\"\nperiph P 0x2000 B fam=ULL \"p\"",
+		"periph P 0x1000 B \"p\"\nperiph P 0x2000 B fam=ULL \"p\"",
+	} {
+		if _, err := load(block + src); err == nil || !strings.Contains(err.Error(), "duplicate peripheral") {
+			t.Errorf("overlapping variants accepted: %v", err)
+		}
+	}
+}

@@ -170,7 +170,39 @@ func NewWith(platform string, soc string, bus Bus) (*Explorer, error) {
 		e.soc.Detect(e)
 	}
 
+	e.selectVariants()
+
 	return e, nil
+}
+
+// selectVariants resolves peripherals declared once per family (same name,
+// disjoint fam=), keeping the variant matching the detected family, or the
+// first one when none matches (reported as not present).
+func (e *Explorer) selectVariants() {
+	var periphs []*database.Peripheral
+
+	byName := make(map[string]*database.Peripheral)
+
+	for _, p := range e.periphs {
+		prev, dup := byName[p.Name]
+
+		switch {
+		case !dup:
+			byName[p.Name] = p
+			periphs = append(periphs, p)
+		case !e.present(prev.Fam) && e.present(p.Fam):
+			byName[p.Name] = p
+
+			for i := range periphs {
+				if periphs[i] == prev {
+					periphs[i] = p
+				}
+			}
+		}
+	}
+
+	e.periphs = periphs
+	e.byName = byName
 }
 
 // SoC returns the explorer SoC (nil if only CPU registers are explored).

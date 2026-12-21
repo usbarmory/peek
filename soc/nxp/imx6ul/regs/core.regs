@@ -637,4 +637,4 @@ periph IOMUXC_GPR 0x020E4000 IOMUXC_GPR group="System" "IOMUX controller general
 periph MMDC 0x021B0000 MMDC emu=no group="System" "Multi Mode DDR Controller"
 periph AIPSTZ1 0x0207C000 AIPSTZ emu=no group="System" gate=CCGR0.CG0 "AHB-to-IP bridge 1 configuration"
 periph AIPSTZ2 0x0217C000 AIPSTZ emu=no group="System" gate=CCGR0.CG1 "AHB-to-IP bridge 2 configuration"
-periph AIPSTZ3 0x0227C000 AIPSTZ emu=no group="System" fam=ULL,ULZ "AHB-to-IP bridge 3 configuration"
+periph AIPSTZ3 0x0227C000 AIPSTZ emu=no group="System" gate=CCGR6.CG9 fam=ULL,ULZ "AHB-to-IP bridge 3 configuration"

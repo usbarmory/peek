@@ -442,7 +442,7 @@ reg TACC 0x1C0 "Transmit Accelerator Function Configuration"
 reg RACC 0x1C4 "Receive Accelerator Function Configuration"
 reg RMON_T_PACKETS 0x204 "Tx packet count statistic (live)" fmt=dec
 reg RMON_T_CRC_ALIGN 0x210 "Tx packets with CRC/align error" fmt=dec
-reg RMON_T_OCTETS 0x224 "Tx octets (live)" fmt=dec
+reg RMON_T_OCTETS 0x244 "Tx octets (live)" fmt=dec
 reg IEEE_T_FRAME_OK 0x24C "Frames transmitted OK" fmt=dec
 reg RMON_R_PACKETS 0x284 "Rx packet count statistic (live)" fmt=dec
 reg RMON_R_CRC_ALIGN 0x290 "Rx packets with CRC/align error" fmt=dec
@@ -553,11 +553,13 @@ periph UART4 0x021F0000 UART group="Serial" gate=CCGR1.CG12 "UART 4"
 periph UART5 0x021F4000 UART group="Serial" gate=CCGR3.CG1 fam=UL,ULL "UART 5"
 periph UART6 0x021FC000 UART group="Serial" gate=CCGR3.CG3 fam=UL,ULL "UART 6"
 periph UART7 0x02018000 UART group="Serial" gate=CCGR5.CG13 fam=UL,ULL "UART 7"
-periph UART8 0x02024000 UART group="Serial" gate=CCGR6.CG7 fam=UL,ULL "UART 8"
+# UART8 is on AIPS-1 on i.MX6UL, on i.MX6ULL it moved to AIPS-3 (absent on i.MX6ULZ)
+periph UART8 0x02024000 UART group="Serial" gate=CCGR6.CG7 fam=UL "UART 8"
+periph UART8 0x02288000 UART group="Serial" gate=CCGR6.CG7,CCGR6.CG9 fam=ULL "UART 8"
 
 # I2C2 gate: CG4 per reference manual, CG5 used by TamaGo; both must be on.
 periph I2C1 0x021A0000 I2C group="Serial" gate=CCGR2.CG3 "I2C controller 1"
-periph I2C2 0x021A4000 I2C group="Serial" gate=CCGR2.CG4,CCGR2.CG5 "I2C controller 2"
+periph I2C2 0x021A4000 I2C group="Serial" gate=CCGR2.CG4 "I2C controller 2"
 periph I2C3 0x021A8000 I2C group="Serial" gate=CCGR2.CG5 fam=UL,ULL "I2C controller 3"
 periph I2C4 0x021F8000 I2C group="Serial" gate=CCGR6.CG12 fam=UL,ULL "I2C controller 4"
 
@@ -567,9 +569,9 @@ periph ECSPI3 0x02010000 ECSPI group="Serial" gate=CCGR1.CG2 fam=UL,ULL "Enhance
 periph ECSPI4 0x02014000 ECSPI group="Serial" gate=CCGR1.CG3 fam=UL,ULL "Enhanced Configurable SPI 4"
 
 periph GPT1 0x02098000 GPT group="Timers" gate=CCGR1.CG10,CCGR1.CG11 "General Purpose Timer 1"
-periph GPT2 0x020E8000 GPT group="Timers" gate=CCGR0.CG12,CCGR0.CG13 "General Purpose Timer 2"
+periph GPT2 0x020E8000 GPT group="Timers" gate=CCGR0.CG12,CCGR0.CG13 fam=UL,ULL "General Purpose Timer 2"
 periph EPIT1 0x020D0000 EPIT group="Timers" gate=CCGR1.CG6 "Enhanced Periodic Interrupt Timer 1"
-periph EPIT2 0x020D4000 EPIT group="Timers" gate=CCGR1.CG7 "Enhanced Periodic Interrupt Timer 2"
+periph EPIT2 0x020D4000 EPIT group="Timers" gate=CCGR1.CG7 fam=UL,ULL "Enhanced Periodic Interrupt Timer 2"
 periph WDOG1 0x020BC000 WDOG group="Timers" gate=CCGR3.CG8 "Watchdog Timer 1"
 periph WDOG2 0x020C0000 WDOG group="Timers" gate=CCGR5.CG5 "Watchdog Timer 2 (TrustZone)"
 periph WDOG3 0x021E4000 WDOG group="Timers" gate=CCGR6.CG10 "Watchdog Timer 3"
@@ -587,7 +589,10 @@ periph USBNC 0x02184800 USBNC emu=no group="USB" gate=CCGR6.CG0 "USB non-core re
 periph USBPHY1 0x020C9000 USBPHY group="USB" "USB OTG1 PHY"
 periph USBPHY2 0x020CA000 USBPHY group="USB" "USB OTG2 PHY"
 
-periph ENET1 0x02188000 ENET group="Ethernet" gate=CCGR0.CG6 fam=UL,ULL "10/100 Ethernet MAC 1"
-periph ENET2 0x020B4000 ENET group="Ethernet" gate=CCGR0.CG6 fam=UL,ULL "10/100 Ethernet MAC 2"
+# ENET clock gate is CCGR3.CG2 on i.MX6UL (CCGR0.CG6 is CAAM there), CCGR0.CG6 on i.MX6ULL
+periph ENET1 0x02188000 ENET group="Ethernet" gate=CCGR3.CG2 fam=UL "10/100 Ethernet MAC 1"
+periph ENET1 0x02188000 ENET group="Ethernet" gate=CCGR0.CG6 fam=ULL "10/100 Ethernet MAC 1"
+periph ENET2 0x020B4000 ENET group="Ethernet" gate=CCGR3.CG2 fam=UL "10/100 Ethernet MAC 2"
+periph ENET2 0x020B4000 ENET group="Ethernet" gate=CCGR0.CG6 fam=ULL "10/100 Ethernet MAC 2"
 
 periph ADC1 0x02198000 ADC group="Analog" gate=CCGR1.CG8 fam=UL,ULL "Analog-to-Digital Converter 1"
