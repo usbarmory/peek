@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>peek - TamaGo register explorer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%2212%22 rx=%222%22 fill=%22%23f2a93b%22/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0e0f11;
+  --panel: #15171a;
+  --panel2: #1b1e22;
+  --line: #262a30;
+  --text: #d7dade;
+  --dim: #868c95;
+  --faint: #545a63;
+  --accent: #f2a93b;
+  --accent-dim: #6b4c1c;
+  --ok: #6fcf97;
+  --bad: #e06c6c;
+  --f0: #3d6fb3; --f1: #3a9188; --f2: #8a62b8; --f3: #b0794a; --f4: #5f8f3e; --f5: #b05a7a;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+a { color: inherit; text-decoration: none; }
+button, select, input { font: inherit; color: inherit; }
+
+/* layout */
+#app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+header {
+  display: flex; align-items: center; gap: 14px; padding: 10px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.brand { font-family: var(--mono); font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.brand b { color: var(--accent); }
+.badge { font: 11px var(--mono); padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px; color: var(--dim); white-space: nowrap; }
+.badge.sim { color: var(--accent); border-color: var(--accent-dim); }
+.badge.hw { color: var(--ok); border-color: #2c5a40; }
+.spacer { flex: 1; }
+#search {
+  width: min(380px, 40vw); background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+  padding: 6px 10px; outline: none; font-family: var(--mono); font-size: 13px;
+}
+#search:focus { border-color: var(--accent-dim); }
+.live { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.live select { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+#liveBtn {
+  background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer;
+  font: 12px var(--mono); color: var(--dim); display: flex; align-items: center; gap: 6px;
+}
+#liveBtn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+#liveBtn.on { color: var(--text); }
+#liveBtn.on .dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+main { display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
+nav { border-right: 1px solid var(--line); overflow-y: auto; padding: 8px 0 24px; background: var(--panel); }
+nav .grp { font: 11px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 14px 16px 4px; }
+nav a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 3px 16px; font: 13px var(--mono);
+  color: var(--dim); border-left: 2px solid transparent;
+}
+nav a:hover { color: var(--text); background: var(--panel2); }
+nav a.active { color: var(--accent); border-left-color: var(--accent); background: var(--panel2); }
+nav a.na { color: var(--faint); text-decoration: line-through; text-decoration-color: #444; }
+nav a .addr { font-size: 11px; color: var(--faint); }
+nav a.home { font-family: var(--sans); color: var(--text); padding-top: 6px; padding-bottom: 6px; }
+
+#view { overflow-y: auto; padding: 20px 26px 60px; min-width: 0; }
+
+/* overview */
+h1 { font: 600 20px var(--mono); margin: 0 0 4px; }
+h1 small { font-weight: 400; color: var(--dim); font-size: 14px; margin-left: 8px; }
+.sub { color: var(--dim); margin: 0 0 18px; font-size: 13px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px 8px; }
+.card h3 { margin: 0 0 8px; font: 11px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.kv { display: grid; grid-template-columns: 42% 1fr; gap: 2px 10px; padding: 5px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.kv:first-of-type { border-top: 0; }
+.kv:hover .k { color: var(--text); }
+.kv .k { color: var(--dim); font-size: 13px; }
+.kv .v { font: 13px var(--mono); }
+.kv .d { grid-column: 2; font-size: 11.5px; color: var(--faint); }
+
+/* peripheral */
+.phead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 6px; }
+.conds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
+.cond { font: 11.5px var(--mono); padding: 3px 8px; border-radius: 3px; border: 1px solid var(--line); color: var(--dim); }
+.cond.ok { border-color: #2c5a40; color: var(--ok); }
+.cond.bad { border-color: #6a2e2e; color: var(--bad); }
+.notice { padding: 10px 14px; border: 1px solid #6a2e2e; background: #1f1414; border-radius: 6px; color: #e9b0b0; margin-bottom: 14px; font-size: 13px; }
+.meta { font: 12px var(--mono); color: var(--faint); }
+
+table.regs { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.regs th { text-align: left; font: 11px var(--sans); text-transform: uppercase; letter-spacing: .07em; color: var(--faint); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.regs td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.regs tr.r { cursor: pointer; }
+.regs tr.r:hover td { background: var(--panel); }
+.regs tr.r.open td { background: var(--panel2); }
+.regs .name { font: 600 13px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.regs .addr { font: 12px var(--mono); color: var(--faint); }
+.regs .val { font: 13px var(--mono); white-space: nowrap; transition: color .6s; }
+.regs .desc { color: var(--dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.regs tr.skip .name, .regs tr.skip .val { color: var(--faint); }
+.regs tr.skip .val { font-family: var(--sans); font-size: 12px; font-style: italic; }
+.flash { color: var(--accent) !important; }
+.changed-mark { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 6px; background: transparent; vertical-align: middle; }
+.changed-mark.on { background: var(--accent); }
+
+/* bit strip */
+.strip { display: flex; gap: 1px; }
+.strip i { flex: 1; height: 14px; min-width: 3px; background: #22262b; border-radius: 1px; }
+.strip i.sep { margin-left: 3px; }
+.strip i.one { background: #c9ced5; }
+.strip.s64 { gap: 0; }
+.strip.s64 i { min-width: 2px; }
+.strip.s64 i.sep { margin-left: 2px; }
+
+/* detail */
+tr.detail > td { background: var(--panel2); padding: 4px 16px 16px; }
+.bitgrid { display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; margin: 10px 0 4px; user-select: none; }
+.bitgrid.w16 { grid-template-columns: repeat(16, 1fr); max-width: 50%; }
+.bitgrid.w8 { grid-template-columns: repeat(8, 1fr); max-width: 25%; }
+.bitgrid + .bitgrid { margin-top: 2px; }
+.cpu-tag { font: 11.5px var(--mono); color: var(--accent); border: 1px solid var(--accent-dim); border-radius: 3px; padding: 2px 7px; }
+.regs .na { color: var(--faint); font-family: var(--sans); font-size: 12px; font-style: italic; }
+.bitgrid .n { font: 10px var(--mono); color: var(--faint); text-align: center; }
+.bitgrid .b {
+  font: 12px var(--mono); text-align: center; padding: 4px 0; border-radius: 2px; background: #1e2126;
+  color: var(--faint); position: relative;
+}
+.bitgrid .b.one { color: #fff; font-weight: 700; }
+.bitgrid .lbl { font: 10.5px var(--mono); color: var(--dim); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 2px 0; border-top: 2px solid; }
+.fields { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.fields th { text-align: left; font: 10.5px var(--sans); text-transform: uppercase; letter-spacing: .07em; color: var(--faint); padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.fields td { padding: 4px 8px; border-bottom: 1px solid #22262b; vertical-align: top; }
+.fields .fb { font: 12px var(--mono); color: var(--faint); white-space: nowrap; }
+.fields .fn { font: 600 12.5px var(--mono); white-space: nowrap; }
+.fields .fn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; background: var(--fc); }
+.fields .fv { font: 12.5px var(--mono); white-space: nowrap; }
+.fields .fm { font: 12.5px var(--mono); color: var(--accent); }
+.fields .fm.zero { color: var(--dim); }
+.fields .fd { color: var(--dim); }
+.fields tr.hl td { background: #262118; }
+.rawline { font: 12px var(--mono); color: var(--dim); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.skipnote { color: var(--dim); font-size: 13px; padding: 8px 0; }
+
+/* search */
+#results {
+  position: absolute; top: 46px; right: 16px; width: min(560px, 90vw); max-height: 70vh; overflow-y: auto; z-index: 10;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 30px #000a; display: none;
+}
+#results a { display: block; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+#results a:hover, #results a.sel { background: var(--panel2); }
+#results .p { font: 12.5px var(--mono); }
+#results .p em { font-style: normal; color: var(--accent); }
+#results .s { font-size: 12px; color: var(--dim); }
+.empty { color: var(--faint); padding: 40px 0; text-align: center; }
+footer.legend { margin-top: 26px; color: var(--faint); font-size: 12px; max-width: 800px; }
+
+@media (max-width: 800px) {
+  main { grid-template-columns: 1fr; }
+  nav { display: none; }
+  .regs .desc, .regs th.desc, .regs .addr, .regs th.addr { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">peek · <b id="ptitle">TamaGo</b> register explorer</div>
+    <span class="badge" id="model">…</span>
+    <span class="badge" id="mode"></span>
+    <span class="badge" id="info" style="display:none"></span>
+    <div class="spacer"></div>
+    <input id="search" placeholder="Search registers / fields   ( / )" autocomplete="off" spellcheck="false">
+    <div class="live">
+      <button id="liveBtn" class="on" title="Pause / resume live refresh (space)"><span class="dot"></span><span id="liveTxt">LIVE</span></button>
+      <select id="rate" title="Refresh interval">
+        <option value="250">250 ms</option>
+        <option value="500">500 ms</option>
+        <option value="1000" selected>1 s</option>
+        <option value="2000">2 s</option>
+        <option value="5000">5 s</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <nav id="nav"></nav>
+    <section id="view"><div class="empty">Loading register database…</div></section>
+  </main>
+  <div id="results"></div>
+</div>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const big = v => typeof v === "bigint" ? v : BigInt(v);
+const hex = (v, w) => "0x" + big(v).toString(16).toUpperCase().padStart(Math.ceil(w / 4), "0");
+const mask = w => (1n << BigInt(w)) - 1n;
+const bitOf = (v, b) => Number((v >> BigInt(b)) & 1n);
+const COLORS = ["--f0","--f1","--f2","--f3","--f4","--f5"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+
+let META = null, byName = {}, state = { view: null, periph: null, open: new Set(), hl: null };
+let live = true, timer = null, last = {}, changed = {}, access = {};
+
+function fieldValue(v, f) {
+  const n = (v >> BigInt(f.lsb)) & mask(f.width);
+  return n <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : n;
+}
+
+function ascii(v, w) {
+  let s = "";
+  for (let i = 0; i < w / 8; i++) {
+    const c = Number((v >> BigInt(8 * i)) & 0xffn);
+    s += c >= 32 && c < 127 ? String.fromCharCode(c) : c === 0 ? "" : "·";
+  }
+  return '"' + s + '"';
+}
+
+function meaning(f, n) {
+  if (f.enum && f.enum[n] !== undefined) return f.enum[n];
+  const fmt = f.fmt || "";
+  if (fmt === "div") return "÷" + (n + 1);
+  if (fmt.startsWith("lin:")) {
+    const [, a, b, unit] = fmt.split(":");
+    const dec = Math.max((b.split(".")[1] || "").length, (a.split(".")[1] || "").length);
+    return (parseFloat(a) + n * parseFloat(b)).toFixed(dec) + " " + (unit || "");
+  }
+  if (fmt.startsWith("inv:")) {
+    const [, k, unit] = fmt.split(":");
+    return n ? (parseFloat(k) / n).toFixed(2) + " " + (unit || "") : "—";
+  }
+  if (fmt === "hex") return hex(n, Math.ceil(f.width / 4) * 4);
+  if (fmt === "dec") return n.toLocaleString("en-US");
+  if (f.width === 1) return n ? "set" : "clear";
+  return n > 9 ? `${n.toLocaleString("en-US")} (${hex(n, Math.ceil(f.width / 4) * 4)})` : String(n);
+}
+
+function regMeaning(r, v) {
+  if (r.fmt === "dec") return v.toLocaleString("en-US");
+  if (r.fmt === "ascii") return ascii(v, r.width);
+  return "";
+}
+
+const isCP = r => r.space === "cp" || r.space === "cpuid";
+
+function addrText(r) {
+  switch (r.space) {
+    case "cp": return "";
+    case "cpuid": return `CPUID 0x${r.addr.toString(16).toUpperCase()}.${r.sub || 0} ${["EAX","EBX","ECX","EDX"][r.out || 0]}`;
+    case "msr": return "MSR " + hex(r.addr, 4);
+    case "io": return (META.platform === "loong64" ? "IOCSR " : "port ") + hex(r.addr, 4);
+    default: return hex(r.addr, 32);
+  }
+}
+
+function periphAddr(p) {
+  const r = p.registers[0];
+  if (!r) return "";
+  if (r.space === "cp") return "CPU";
+  if (r.space === "cpuid") return "CPUID";
+  if (r.space === "msr") return "MSR";
+  if (r.space === "io") return META.platform === "loong64" ? "IOCSR" : (p.base ? "IO " + hex(p.base, 12).slice(2) : "IO");
+  return hex(p.base, 32).slice(2);
+}
+
+/* ---------- navigation ---------- */
+function buildNav() {
+  const groups = {};
+  for (const p of META.peripherals) (groups[p.group] ||= []).push(p);
+  let h = `<a href="#/" class="home" data-home>◈ System overview</a>`;
+  for (const g of Object.keys(groups)) {
+    h += `<div class="grp">${esc(g)}</div>`;
+    for (const p of groups[g]) {
+      const na = p.fam && META.family && !p.fam.includes(META.family) ? " na" : "";
+      h += `<a href="#/p/${p.name}" data-p="${p.name}" class="${na}" title="${esc(p.desc)}"><span>${p.name}</span><span class="addr">${periphAddr(p)}</span></a>`;
+    }
+  }
+  $("#nav").innerHTML = h;
+}
+
+function markNav() {
+  for (const a of document.querySelectorAll("#nav a")) {
+    a.classList.toggle("active", (state.view === "home" && a.hasAttribute("data-home")) || a.dataset.p === state.periph);
+    if (a.dataset.p && access[a.dataset.p] === false) a.classList.add("na");
+  }
+}
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, "");
+  const parts = h.split("/");
+  state.open.clear();
+  if (parts[0] === "p" && byName[parts[1]]) {
+    state.view = "periph"; state.periph = parts[1]; state.hl = parts[2] || null;
+    if (state.hl) state.open.add(state.hl);
+    renderPeriph();
+  } else {
+    state.view = "home"; state.periph = null;
+    renderHome();
+  }
+  markNav();
+  restart();
+}
+
+/* ---------- overview ---------- */
+function renderHome() {
+  $("#view").innerHTML = `<h1>System overview <small>${esc(META.model)}</small></h1>
+    <p class="sub">Values derived live from the registers below. Click an entry to inspect its source register.<span id="sumcpu"></span></p>
+    <div class="cards" id="cards"><div class="empty">Reading…</div></div>
+    <footer class="legend">This explorer only performs reads. Registers whose read has side effects (FIFO pops, interrupt acknowledge,
+    auto-increment ports, read-to-clear, index/data pairs) are listed but never accessed. A block is read only when its
+    preconditions hold (clock gates, APIC mode, device present) and registers that exist only with specific features are gated on them
+    (on x86 a missing MSR would raise #GP).</footer>`;
+}
+
+function updateHome(sum) {
+  const groups = {};
+  for (const it of sum.items) (groups[it.group] ||= []).push(it);
+  let h = "";
+  for (const [g, items] of Object.entries(groups)) {
+    h += `<div class="card"><h3>${esc(g)}</h3>`;
+    for (const it of items) {
+      const ref = it.ref ? it.ref.split(".") : [];
+      h += `<div class="kv" data-ref="${esc(it.ref || "")}"><div class="k">${esc(it.label)}</div><div class="v">${esc(it.value)}</div>${it.detail ? `<div class="d">${esc(it.detail)}</div>` : ""}</div>`;
+    }
+    h += `</div>`;
+  }
+  if (sum.cpu && $("#sumcpu")) $("#sumcpu").textContent = ` CPU-local values were read on ${sum.cpu}.`;
+  const c = $("#cards");
+  if (c) c.innerHTML = h || `<div class="empty">No data</div>`;
+}
+
+/* ---------- peripheral view ---------- */
+function stripHTML(r) {
+  let h = "";
+  const step = r.width === 64 ? 8 : 4;
+  for (let b = r.width - 1; b >= 0; b--) h += `<i data-b="${b}"${b % step === step - 1 && b !== r.width - 1 ? ' class="sep"' : ""}></i>`;
+  return `<div class="strip${r.width === 64 ? " s64" : ""}">${h}</div>`;
+}
+
+function renderPeriph() {
+  const p = byName[state.periph];
+  const r0 = p.registers[0] || {};
+  const where = { cp: "CPU registers", cpuid: "CPUID instruction", msr: "model specific registers", io: "I/O ports " + hex(p.base, 16) }[r0.space] || "base " + hex(p.base, 32);
+  let h = `<div class="phead"><h1>${p.name}</h1><span class="meta">${where}</span>
+    ${p.fam ? `<span class="meta">· ${p.fam.join("/")} only</span>` : ""}
+    ${p.need ? `<span class="meta">· needs ${esc(p.need.join(", "))}</span>` : ""}
+    ${p.percpu ? `<span class="cpu-tag" id="cputag" title="CPU-local registers: values belong to the CPU that served this request">per-CPU</span>` : ""}</div>
+    <p class="sub">${esc(p.desc)}</p>
+    <div id="notice"></div>
+    <div class="conds">${(p.conds || []).map((c, i) => `<span class="cond" id="cond${i}" title="${hex(c.addr,32)} mask ${hex(c.mask,32)}">${esc(c.desc)}</span>`).join("")}</div>
+    <table class="regs"><colgroup><col style="width:19%"><col style="width:12%" class="addr"><col style="width:14%"><col style="width:25%"><col></colgroup>
+    <thead><tr><th>Register</th><th class="addr">${r0.space === "cp" ? "" : "Location"}</th><th>Value</th><th>Bits</th><th class="desc">Description</th></tr></thead><tbody>`;
+  for (const r of p.registers) {
+    const skip = !!r.skip;
+    h += `<tr class="r${skip ? " skip" : ""}" id="r-${r.name}" data-r="${r.name}">
+      <td class="name" title="${esc(r.name)}">${esc(r.name)}<span class="changed-mark"></span></td>
+      <td class="addr">${addrText(r)}</td>
+      <td class="val">${skip ? "not read" : "—"}</td>
+      <td>${skip ? "" : stripHTML(r)}</td>
+      <td class="desc" title="${esc(r.desc)}">${esc(r.desc)}${r.width < 32 ? ` <span class="meta">(${r.width}-bit)</span>` : ""}</td></tr>`;
+    h += `<tr class="detail" id="d-${r.name}" style="display:none"><td colspan="5"></td></tr>`;
+  }
+  h += `</tbody></table>`;
+  $("#view").innerHTML = h;
+  for (const name of state.open) toggle(name, true);
+  if (state.hl) setTimeout(() => $("#r-" + CSS.escape(state.hl))?.scrollIntoView({ block: "center" }), 30);
+  if (last[p.name]) updatePeriph(last[p.name], false);
+}
+
+function fieldColor(r, b) {
+  if (!r.fields) return null;
+  for (let i = 0; i < r.fields.length; i++) {
+    const f = r.fields[i];
+    if (b >= f.lsb && b < f.lsb + f.width) return COLORS[i % COLORS.length];
+  }
+  return null;
+}
+
+function gridHTML(r, v, has, hi, lo) {
+  const n = hi - lo + 1;
+  let nums = "", bits = "";
+  for (let b = hi; b >= lo; b--) {
+    const one = has && bitOf(v, b);
+    const col = fieldColor(r, b);
+    nums += `<div class="n">${b}</div>`;
+    bits += `<div class="b${one ? " one" : ""}" style="${col ? `background:${col}${one ? "" : "55"}` : ""}" title="bit ${b}">${has ? (one ? 1 : 0) : "·"}</div>`;
+  }
+  const spans = [];
+  let b = hi;
+  while (b >= lo) {
+    const idx = (r.fields || []).findIndex(f => b >= f.lsb && b < f.lsb + f.width);
+    if (idx < 0) { spans.push({ n: 1, t: "", c: "#2a2e34" }); b--; continue; }
+    const f = r.fields[idx];
+    const k = Math.min(b, f.lsb + f.width - 1) - Math.max(lo, f.lsb) + 1;
+    spans.push({ n: k, t: f.name, c: COLORS[idx % COLORS.length] });
+    b -= k;
+  }
+  const lbls = spans.map(s => `<div class="lbl" style="grid-column: span ${s.n}; border-color:${s.c}" title="${esc(s.t)}">${esc(s.t)}</div>`).join("");
+  return `<div class="bitgrid${n === 16 ? " w16" : n === 8 ? " w8" : ""}">${nums}${bits}${lbls}</div>`;
+}
+
+function detailHTML(r, v, why) {
+  if (r.skip) return `<div class="skipnote">⚠ Not read: ${esc(r.skip)}.</div>`;
+  const has = v !== undefined;
+  if (has) v = big(v);
+  const w = r.width;
+  let h = w === 64 ? gridHTML(r, v, has, 63, 32) + gridHTML(r, v, has, 31, 0) : gridHTML(r, v, has, w - 1, 0);
+  if (!has && why) h += `<div class="skipnote">Not read: ${esc(why)}.</div>`;
+  if (has) {
+    h += `<div class="rawline"><span>hex ${hex(v, w)}</span><span>dec ${v.toString()}</span><span>bin ${v.toString(2).padStart(w, "0").replace(/(.{4})(?=.)/g, "$1_")}</span>${regMeaning(r, v) ? `<span>${esc(regMeaning(r, v))}</span>` : ""}</div>`;
+  }
+  if (r.fields && r.fields.length) {
+    h += `<table class="fields"><thead><tr><th>Bits</th><th>Field</th><th>Value</th><th>Meaning</th><th>Description</th></tr></thead><tbody>`;
+    const sorted = r.fields.map((f, i) => [f, i]).sort((a, b) => b[0].lsb - a[0].lsb);
+    for (const [f, i] of sorted) {
+      const n = has ? fieldValue(v, f) : null;
+      const bitsTxt = f.width === 1 ? f.lsb : `${f.lsb + f.width - 1}:${f.lsb}`;
+      const m = has ? meaning(f, n) : "";
+      const hl = state.hlField && state.hlField === f.name ? " hl" : "";
+      h += `<tr class="${hl}"><td class="fb">${bitsTxt}</td><td class="fn" style="--fc:${COLORS[i % COLORS.length]}">${esc(f.name)}</td>
+        <td class="fv">${has ? (f.width > 4 ? hex(n, Math.ceil(f.width / 4) * 4) : n) : "—"}</td>
+        <td class="fm${n === 0 && !(f.enum && f.enum[0]) ? " zero" : ""}">${esc(m)}</td><td class="fd">${esc(f.desc)}</td></tr>`;
+    }
+    h += `</tbody></table>`;
+  } else if (!has) {
+    h += `<div class="skipnote">No value read yet.</div>`;
+  }
+  return h;
+}
+
+function toggle(name, force) {
+  const d = $("#d-" + CSS.escape(name)), row = $("#r-" + CSS.escape(name));
+  if (!d) return;
+  const open = force ?? d.style.display === "none";
+  d.style.display = open ? "" : "none";
+  row.classList.toggle("open", open);
+  open ? state.open.add(name) : state.open.delete(name);
+  if (open) {
+    const r = byName[state.periph].registers.find(x => x.name === name);
+    const ls = last[state.periph];
+    d.firstElementChild.innerHTML = detailHTML(r, ls?.values[name], ls?.missing?.[name]);
+  }
+}
+
+function updatePeriph(s, track = true) {
+  const p = byName[s.name];
+  if (!p || state.periph !== s.name) return;
+  const prev = track ? last[s.name] : null;
+  const tag = $("#cputag");
+  if (tag && s.cpu) tag.textContent = "read on " + s.cpu;
+  $("#notice").innerHTML = s.accessible ? "" : `<div class="notice">Not read — ${esc(s.reason)}. Registers are shown for reference only.</div>`;
+  (p.conds || []).forEach((c, i) => {
+    const el = $("#cond" + i);
+    if (el) el.className = "cond " + (s.accessible ? "ok" : (s.reason.includes(c.desc) ? "bad" : ""));
+  });
+  for (const r of p.registers) {
+    if (r.skip) continue;
+    const row = $("#r-" + CSS.escape(r.name));
+    if (!row) continue;
+    const raw = s.values[r.name];
+    const val = row.querySelector(".val");
+    if (raw === undefined) {
+      const why = s.missing?.[r.name];
+      val.innerHTML = s.accessible ? `<span class="na" title="${esc(why || "")}">n/a</span>` : "—";
+      if (state.open.has(r.name)) $("#d-" + CSS.escape(r.name)).firstElementChild.innerHTML = detailHTML(r, undefined, why);
+      continue;
+    }
+    const v = big(raw);
+    let txt = hex(v, r.width);
+    if (r.fmt === "ascii") txt += "  " + ascii(v, r.width);
+    if (prev && prev.values[r.name] !== undefined && prev.values[r.name] !== raw) {
+      val.classList.add("flash");
+      setTimeout(() => val.classList.remove("flash"), 450);
+      changed[s.name + "." + r.name] = true;
+    }
+    val.textContent = txt;
+    row.querySelector(".changed-mark").classList.toggle("on", !!changed[s.name + "." + r.name]);
+    row.querySelectorAll(".strip i").forEach(el => {
+      const b = +el.dataset.b;
+      const one = bitOf(v, b) === 1;
+      el.classList.toggle("one", one);
+      const c = fieldColor(r, b);
+      el.style.background = one ? "" : (c ? c + "40" : "");
+    });
+    if (state.open.has(r.name)) {
+      $("#d-" + CSS.escape(r.name)).firstElementChild.innerHTML = detailHTML(r, v);
+    }
+  }
+}
+
+/* ---------- polling ---------- */
+async function tick() {
+  try {
+    if (state.view === "home") {
+      const sum = await (await fetch("api/summary")).json();
+      if (state.view === "home") updateHome(sum);
+    } else if (state.periph) {
+      const name = state.periph;
+      const [s] = await (await fetch("api/read?p=" + encodeURIComponent(name))).json();
+      access[name] = s.accessible;
+      markNav();
+      updatePeriph(s);
+      last[name] = s;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function restart() {
+  clearTimeout(timer);
+  const loop = async () => {
+    await tick();
+    if (live) timer = setTimeout(loop, +$("#rate").value);
+  };
+  loop();
+}
+
+function setLive(on) {
+  live = on;
+  $("#liveBtn").classList.toggle("on", on);
+  $("#liveTxt").textContent = on ? "LIVE" : "PAUSED";
+  restart();
+}
+
+/* ---------- search ---------- */
+let INDEX = [], selIdx = -1;
+function buildIndex() {
+  for (const p of META.peripherals) {
+    INDEX.push({ k: `${p.name} ${p.desc}`.toLowerCase(), p: p.name, label: p.name, s: p.desc });
+    for (const r of p.registers) {
+      INDEX.push({ k: `${p.name}.${r.name} ${r.desc}`.toLowerCase(), p: p.name, r: r.name, label: `${p.name}.${r.name}`, s: r.desc });
+      for (const f of r.fields || []) {
+        INDEX.push({ k: `${p.name}.${r.name}.${f.name} ${f.desc}`.toLowerCase(), p: p.name, r: r.name, f: f.name, label: `${p.name}.${r.name}.${f.name}`, s: f.desc });
+      }
+    }
+  }
+}
+
+function search(q) {
+  const box = $("#results");
+  q = q.trim().toLowerCase();
+  if (q.length < 2) { box.style.display = "none"; return; }
+  const terms = q.split(/\s+/);
+  const res = [];
+  for (const e of INDEX) {
+    if (terms.every(t => e.k.includes(t))) {
+      const score = (e.label.toLowerCase().includes(q) ? 0 : 1) + (e.f ? 0.2 : e.r ? 0.1 : 0);
+      res.push([score, e]);
+      if (res.length > 400) break;
+    }
+  }
+  res.sort((a, b) => a[0] - b[0]);
+  selIdx = -1;
+  box.innerHTML = res.slice(0, 60).map(([, e]) => {
+    const href = `#/p/${e.p}` + (e.r ? `/${e.r}` : "");
+    const lbl = esc(e.label).replace(new RegExp(terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi"), m => `<em>${m}</em>`);
+    return `<a href="${href}" data-f="${esc(e.f || "")}"><div class="p">${lbl}</div><div class="s">${esc(e.s)}</div></a>`;
+  }).join("") || `<div class="empty" style="padding:16px">No match</div>`;
+  box.style.display = "block";
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const res = e.target.closest("#results a");
+  if (res) { state.hlField = res.dataset.f || null; $("#results").style.display = "none"; $("#search").value = ""; return; }
+  if (!e.target.closest("#results") && e.target !== $("#search")) $("#results").style.display = "none";
+  const kv = e.target.closest(".kv");
+  if (kv && kv.dataset.ref) { location.hash = "#/p/" + kv.dataset.ref.replace(".", "/"); return; }
+  const row = e.target.closest("tr.r");
+  if (row) {
+    state.hlField = null;
+    toggle(row.dataset.r);
+    history.replaceState(null, "", `#/p/${state.periph}` + (state.open.has(row.dataset.r) ? `/${row.dataset.r}` : ""));
+  }
+});
+$("#search").addEventListener("input", e => search(e.target.value));
+$("#search").addEventListener("keydown", e => {
+  const items = [...document.querySelectorAll("#results a")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    selIdx = Math.max(0, Math.min(items.length - 1, selIdx + (e.key === "ArrowDown" ? 1 : -1)));
+    items.forEach((a, i) => a.classList.toggle("sel", i === selIdx));
+    items[selIdx]?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && items.length) {
+    const a = items[Math.max(0, selIdx)];
+    state.hlField = a.dataset.f || null;
+    location.hash = a.getAttribute("href");
+    $("#results").style.display = "none"; e.target.value = ""; e.target.blur();
+  } else if (e.key === "Escape") {
+    $("#results").style.display = "none"; e.target.blur();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === "/") { e.preventDefault(); $("#search").focus(); }
+  if (e.key === " ") { e.preventDefault(); setLive(!live); }
+});
+$("#liveBtn").addEventListener("click", () => setLive(!live));
+$("#rate").addEventListener("change", restart);
+window.addEventListener("hashchange", route);
+
+/* ---------- boot ---------- */
+(async () => {
+  try {
+    META = await (await fetch("api/meta")).json();
+  } catch (e) {
+    $("#view").innerHTML = `<div class="notice">Failed to load register database: ${esc(e)}</div>`;
+    return;
+  }
+  for (const p of META.peripherals) byName[p.name] = p;
+  $("#ptitle").textContent = META.title;
+  $("#model").textContent = META.soc === "imx6ul" ? `${META.model} · rev ${META.revision}` : META.model;
+  $("#model").title = META.revision;
+  if (META.info && META.info.length) { $("#info").textContent = META.info.join(" · "); $("#info").style.display = ""; }
+  const mode = $("#mode");
+  if (META.simulated) { mode.textContent = "SIMULATED"; mode.className = "badge sim"; }
+  else if (!META.native) { mode.textContent = "EMULATED"; mode.className = "badge sim"; }
+  else { mode.textContent = "LIVE HARDWARE"; mode.className = "badge hw"; }
+  let nregs = 0, nf = 0;
+  META.peripherals.forEach(p => p.registers.forEach(r => { nregs++; nf += (r.fields || []).length; }));
+  document.title = `${META.title} registers · ${META.model}`;
+  $("#search").placeholder = `Search ${nregs} registers / ${nf} fields   ( / )`;
+  buildNav();
+  buildIndex();
+  try {
+    const acc = await (await fetch("api/access")).json();
+    for (const [k, v] of Object.entries(acc)) access[k] = v.ok;
+    for (const a of document.querySelectorAll("#nav a[data-p]")) {
+      const v = acc[a.dataset.p];
+      if (v && !v.ok) a.title = v.reason;
+    }
+  } catch (e) {}
+  route();
+})();
+</script>
+</body>
+</html>

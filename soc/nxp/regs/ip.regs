@@ -1,0 +1,589 @@
+# NXP i.MX shared IP blocks (i.MX6UL/ULL/ULZ, i.MX8MP)
+
+########################################################################
+# GPIO
+########################################################################
+block GPIO
+reg DR 0x00 "GPIO data register"
+  IO%d 0 "Pin data (output latch for outputs)" x=32
+reg GDIR 0x04 "GPIO direction register"
+  IO%d 0 "Pin direction" x=32 0:"input" 1:"output"
+reg PSR 0x08 "GPIO pad status register (actual pad level)"
+  IO%d 0 "Pad level" x=32 0:"low" 1:"high"
+reg ICR1 0x0C "GPIO interrupt configuration register 1 (pins 0-15)"
+  ICR%d 1:0 "Interrupt condition" x=16 0:"low level" 1:"high level" 2:"rising edge" 3:"falling edge"
+reg ICR2 0x10 "GPIO interrupt configuration register 2 (pins 16-31)"
+  ICR%d 1:0 "Interrupt condition" x=16 xstart=16 0:"low level" 1:"high level" 2:"rising edge" 3:"falling edge"
+reg IMR 0x14 "GPIO interrupt mask register"
+  IO%d 0 "Interrupt enable" x=32 0:"masked" 1:"enabled"
+reg ISR 0x18 "GPIO interrupt status register (write 1 to clear)"
+  IO%d 0 "Interrupt pending" x=32 0:"no" 1:"pending"
+reg EDGE_SEL 0x1C "GPIO edge select register"
+  IO%d 0 "Any-edge interrupt (overrides ICR)" x=32 0:"use ICR" 1:"both edges"
+end
+
+########################################################################
+# UART
+########################################################################
+block UART
+reg URXD 0x00 skip="Reading pops a character from the RX FIFO" "UART Receiver Register"
+reg UTXD 0x40 skip="Write-only transmitter FIFO" "UART Transmitter Register"
+reg UCR1 0x80 "UART Control Register 1"
+  UARTEN 0 "UART enable" 0:"disabled" 1:"enabled"
+  DOZE 1 "Disable in DOZE mode"
+  ATDMAEN 2 "Aging DMA timer enable"
+  TXDMAEN 3 "Transmitter ready DMA enable"
+  SNDBRK 4 "Send BREAK" 0:"no" 1:"sending BREAK"
+  RTSDEN 5 "RTS delta interrupt enable"
+  TXMPTYEN 6 "Transmitter empty interrupt enable"
+  IREN 7 "Infrared interface enable"
+  RXDMAEN 8 "Receive ready DMA enable"
+  RRDYEN 9 "Receiver ready interrupt enable"
+  ICD 11:10 "Idle condition detect" 0:"4 frames" 1:"8 frames" 2:"16 frames" 3:"32 frames"
+  IDEN 12 "Idle condition interrupt enable"
+  TRDYEN 13 "Transmitter ready interrupt enable"
+  ADBR 14 "Automatic baud rate detection"
+  ADEN 15 "Automatic baud rate detection interrupt enable"
+reg UCR2 0x84 "UART Control Register 2"
+  SRST 0 "Software reset (active low)" 0:"reset asserted" 1:"no reset"
+  RXEN 1 "Receiver enable" 0:"disabled" 1:"enabled"
+  TXEN 2 "Transmitter enable" 0:"disabled" 1:"enabled"
+  ATEN 3 "Aging timer enable"
+  RTSEN 4 "RTS edge interrupt enable"
+  WS 5 "Word size" 0:"7 bits" 1:"8 bits"
+  STPB 6 "Stop bits" 0:"1 stop bit" 1:"2 stop bits"
+  PROE 7 "Parity" 0:"even" 1:"odd"
+  PREN 8 "Parity enable" 0:"no parity" 1:"parity"
+  RTEC 10:9 "RTS edge control" 0:"rising" 1:"falling" 2:"any" 3:"any"
+  ESCEN 11 "Escape enable"
+  CTS 12 "Clear to send pin" 0:"high (inactive)" 1:"low (active)"
+  CTSC 13 "CTS pin control" 0:"CTS bit" 1:"receiver"
+  IRTS 14 "Ignore RTS pin" 0:"use RTS" 1:"ignore RTS"
+  ESCI 15 "Escape sequence interrupt enable"
+reg UCR3 0x88 "UART Control Register 3"
+  ACIEN 0 "Autobaud counter interrupt enable"
+  INVT 1 "Invert TXD output"
+  RXDMUXSEL 2 "RXD muxed input selected (must be 1 on i.MX6)" 0:"not selected" 1:"selected"
+  DTRDEN 3 "DTR delta interrupt enable"
+  AWAKEN 4 "Asynchronous wake interrupt enable"
+  AIRINTEN 5 "Asynchronous IR wake interrupt enable"
+  RXDSEN 6 "Receive status interrupt enable"
+  ADNIMP 7 "Autobaud detection not improved"
+  RI 8 "Ring indicator (DTE)"
+  DCD 9 "Data carrier detect (DTE)"
+  DSR 10 "Data set ready (DTE)"
+  FRAERREN 11 "Frame error interrupt enable"
+  PARERREN 12 "Parity error interrupt enable"
+  DTREN 13 "DTR interrupt enable"
+  DPEC 15:14 "DTR/DSR interrupt edge control" 0:"rising" 1:"falling" 2:"any" 3:"any"
+reg UCR4 0x8C "UART Control Register 4"
+  DREN 0 "Receive data ready interrupt enable"
+  OREN 1 "Receiver overrun interrupt enable"
+  BKEN 2 "BREAK condition detected interrupt enable"
+  TCEN 3 "Transmit complete interrupt enable"
+  LPBYP 4 "Low power bypass"
+  IRSC 5 "IR special case"
+  IDDMAEN 6 "DMA idle condition detected interrupt enable"
+  WKEN 7 "Wake interrupt enable"
+  ENIRI 8 "Serial infrared interrupt enable"
+  INVR 9 "Invert RXD input"
+  CTSTL 15:10 "CTS trigger level (characters)" fmt=dec
+reg UFCR 0x90 "UART FIFO Control Register"
+  RXTL 5:0 "Receiver trigger level (characters)" fmt=dec
+  DCEDTE 6 "DCE/DTE mode" 0:"DCE" 1:"DTE"
+  RFDIV 9:7 "Reference frequency divider" 0:"/6" 1:"/5" 2:"/4" 3:"/3" 4:"/2" 5:"/1" 6:"/7" 7:"reserved"
+  TXTL 15:10 "Transmitter trigger level (characters)" fmt=dec
+reg USR1 0x94 "UART Status Register 1"
+  SAD 3 "RS-485 slave address detected"
+  AWAKE 4 "Asynchronous wake"
+  AIRINT 5 "Asynchronous IR wake"
+  RXDS 6 "Receiver IDLE"
+  DTRD 7 "DTR delta"
+  AGTIM 8 "Aging timer interrupt"
+  RRDY 9 "Receiver ready" 0:"below threshold" 1:"data ready"
+  FRAMERR 10 "Frame error" 0:"no" 1:"error"
+  ESCF 11 "Escape sequence detected"
+  RTSD 12 "RTS delta"
+  TRDY 13 "Transmitter ready" 0:"above threshold" 1:"ready"
+  RTSS 14 "RTS pin status" 0:"high" 1:"low"
+  PARITYERR 15 "Parity error" 0:"no" 1:"error"
+reg USR2 0x98 "UART Status Register 2"
+  RDR 0 "Receive data ready" 0:"no data" 1:"data available"
+  ORE 1 "Overrun error" 0:"no" 1:"overrun"
+  BRCD 2 "BREAK condition detected"
+  TXDC 3 "Transmitter complete" 0:"transmitting" 1:"complete"
+  RTSF 4 "RTS edge triggered interrupt"
+  DCDIN 5 "DCD input"
+  DCDDELT 6 "DCD delta"
+  WAKE 7 "Wake"
+  IRINT 8 "Serial infrared interrupt"
+  RIIN 9 "Ring indicator input"
+  RIDELT 10 "Ring indicator delta"
+  ACST 11 "Autobaud counter stopped"
+  IDLE 12 "Idle condition"
+  DTRF 13 "DTR edge triggered interrupt"
+  TXFE 14 "Transmit buffer FIFO empty" 0:"not empty" 1:"empty"
+  ADET 15 "Automatic baud rate detect complete"
+reg UESC 0x9C "UART Escape Character Register"
+  ESC_CHAR 7:0 "Escape character" fmt=hex
+reg UTIM 0xA0 "UART Escape Timer Register"
+  TIM 11:0 "Escape timer (2 ms units)" fmt=dec
+reg UBIR 0xA4 "UART BRM Incremental Register"
+  INC 15:0 "Baud rate incremental modulator (numerator - 1)" fmt=dec
+reg UBMR 0xA8 "UART BRM Modulator Register"
+  MOD 15:0 "Baud rate modulator (denominator - 1)" fmt=dec
+reg UBRC 0xAC "UART Baud Rate Count Register"
+  BCNT 15:0 "Baud rate count (autobaud)" fmt=dec
+reg ONEMS 0xB0 "UART One Millisecond Register"
+  ONEMS 23:0 "Reference clock cycles per ms" fmt=dec
+reg UTS 0xB4 "UART Test Register"
+  SOFTRST 0 "Software reset status" 0:"inactive" 1:"active"
+  RXFULL 3 "RX FIFO full" 0:"not full" 1:"full"
+  TXFULL 4 "TX FIFO full" 0:"not full" 1:"full"
+  RXEMPTY 5 "RX FIFO empty" 0:"not empty" 1:"empty"
+  TXEMPTY 6 "TX FIFO empty" 0:"not empty" 1:"empty"
+  RXDBG 9 "RX FIFO debug mode"
+  LOOPIR 10 "Loop TX and RX for IR test"
+  DBGEN 11 "Debug enable (active low)"
+  LOOP 12 "Loop TX and RX for test" 0:"normal" 1:"loopback"
+  FRCPERR 13 "Force parity error"
+reg UMCR 0xB8 "UART RS-485 Mode Control Register"
+  MDEN 0 "9-bit data / multidrop mode enable"
+  SLAM 1 "RS-485 slave address detect mode"
+  TXB8 2 "Transmit RS-485 bit 8"
+  SADEN 3 "RS-485 slave address detected interrupt enable"
+  SLADDR 15:8 "RS-485 slave address" fmt=hex
+end
+
+########################################################################
+# I2C (16-bit registers on a 4-byte stride)
+########################################################################
+block I2C
+reg IADR 0x00 w16 "I2C Address Register"
+  ADR 7:1 "Slave address" fmt=hex
+reg IFDR 0x04 w16 "I2C Frequency Divider Register"
+  IC 5:0 "Clock rate divider index" fmt=hex
+reg I2CR 0x08 w16 "I2C Control Register"
+  RSTA 2 "Repeat start"
+  TXAK 3 "Transmit acknowledge" 0:"send ACK" 1:"no ACK"
+  MTX 4 "Transmit/receive mode" 0:"receive" 1:"transmit"
+  MSTA 5 "Master/slave mode" 0:"slave" 1:"master"
+  IIEN 6 "I2C interrupt enable"
+  IEN 7 "I2C enable" 0:"disabled" 1:"enabled"
+reg I2SR 0x0C w16 "I2C Status Register"
+  RXAK 0 "Received acknowledge" 0:"ACK received" 1:"no ACK"
+  IIF 1 "I2C interrupt pending"
+  SRW 2 "Slave read/write"
+  IAL 4 "Arbitration lost"
+  IBB 5 "I2C bus busy" 0:"idle" 1:"busy"
+  IAAS 6 "Addressed as a slave"
+  ICF 7 "Data transfer complete" 0:"in progress" 1:"complete"
+reg I2DR 0x10 w16 skip="Reading the data register triggers reception of the next byte" "I2C Data I/O Register"
+end
+
+########################################################################
+# ECSPI
+########################################################################
+block ECSPI
+reg RXDATA 0x00 skip="Reading pops a word from the RX FIFO" "Receive Data Register"
+reg TXDATA 0x04 skip="Write-only TX FIFO" "Transmit Data Register"
+reg CONREG 0x08 "Control Register"
+  EN 0 "SPI block enable" 0:"disabled" 1:"enabled"
+  HT 1 "HT mode enable"
+  XCH 2 "SPI exchange in progress"
+  SMC 3 "Start mode control" 0:"XCH bit" 1:"on TXFIFO write"
+  CHANNEL_MODE 7:4 "Per-channel mode (bit n: 1 = master)" fmt=hex
+  POST_DIVIDER 11:8 "Post divider (2^n)" fmt=dec
+  PRE_DIVIDER 15:12 "Pre divider" fmt=div
+  DRCTL 17:16 "SPI_RDY control" 0:"ignored" 1:"edge" 2:"level" 3:"reserved"
+  CHANNEL_SELECT 19:18 "Chip select" 0:"SS0" 1:"SS1" 2:"SS2" 3:"SS3"
+  BURST_LENGTH 31:20 "Burst length (bits)" fmt=div
+reg CONFIGREG 0x0C "Config Register"
+  SCLK_PHA 3:0 "Per-channel clock phase" fmt=hex
+  SCLK_POL 7:4 "Per-channel clock polarity" fmt=hex
+  SS_CTL 11:8 "Per-channel SS waveform select" fmt=hex
+  SS_POL 15:12 "Per-channel SS polarity" fmt=hex
+  DATA_CTL 19:16 "Per-channel inactive data state" fmt=hex
+  SCLK_CTL 23:20 "Per-channel inactive clock state" fmt=hex
+  HT_LENGTH 28:24 "HT message length" fmt=dec
+reg INTREG 0x10 "Interrupt Control Register"
+  TEEN 0 "TXFIFO empty interrupt enable"
+  TDREN 1 "TXFIFO data request interrupt enable"
+  TFEN 2 "TXFIFO full interrupt enable"
+  RREN 3 "RXFIFO ready interrupt enable"
+  RDREN 4 "RXFIFO data request interrupt enable"
+  RFEN 5 "RXFIFO full interrupt enable"
+  ROEN 6 "RXFIFO overflow interrupt enable"
+  TCEN 7 "Transfer completed interrupt enable"
+reg DMAREG 0x14 "DMA Control Register"
+  TX_THRESHOLD 5:0 "TX threshold" fmt=dec
+  TEDEN 7 "TXFIFO empty DMA request enable"
+  RX_THRESHOLD 21:16 "RX threshold" fmt=dec
+  RXDEN 23 "RXFIFO DMA request enable"
+  RX_DMA_LENGTH 29:24 "RX DMA burst length" fmt=dec
+  RXTDEN 31 "RXFIFO tail DMA request enable"
+reg STATREG 0x18 "Status Register"
+  TE 0 "TXFIFO empty" 0:"not empty" 1:"empty"
+  TDR 1 "TXFIFO data request"
+  TF 2 "TXFIFO full" 0:"not full" 1:"full"
+  RR 3 "RXFIFO ready" 0:"empty" 1:"data available"
+  RDR 4 "RXFIFO data request"
+  RF 5 "RXFIFO full" 0:"not full" 1:"full"
+  RO 6 "RXFIFO overflow" 0:"no" 1:"overflow"
+  TC 7 "Transfer completed" 0:"in progress" 1:"completed"
+reg PERIODREG 0x1C "Sample Period Control Register"
+  SAMPLE_PERIOD 14:0 "Wait states between transactions" fmt=dec
+  CSRC 15 "Clock source" 0:"SPI clock" 1:"32 kHz"
+  CSD_CTL 21:16 "Chip select delay" fmt=dec
+reg TESTREG 0x20 "Test Control Register"
+  TXCNT 6:0 "TXFIFO counter (words)" fmt=dec
+  RXCNT 14:8 "RXFIFO counter (words)" fmt=dec
+  LBC 31 "Loop back control" 0:"normal" 1:"loopback"
+reg MSGDATA 0x40 skip="Write-only message data FIFO" "Message Data Register"
+end
+
+########################################################################
+# WDOG - Watchdog (16-bit registers)
+########################################################################
+block WDOG
+reg WCR 0x00 w16 "Watchdog Control Register"
+  WDZST 0 "Suspend in low power modes"
+  WDBG 1 "Suspend in debug mode"
+  WDE 2 "Watchdog enable (write-once)" 0:"disabled" 1:"enabled"
+  WDT 3 "WDOG_B timeout assertion"
+  SRS 4 "Software reset signal (active low)" 0:"reset requested" 1:"no effect"
+  WDA 5 "WDOG_B assertion (active low)" 0:"asserted" 1:"no effect"
+  SRE 6 "Software reset extension"
+  WDW 7 "Disable in WAIT mode"
+  WT 15:8 "Timeout: (WT + 1) x 0.5 s" fmt=lin:0.5:0.5:s
+reg WSR 0x02 w16 skip="Service register: written with 0x5555/0xAAAA, reading has no meaning" "Watchdog Service Register"
+reg WRSR 0x04 w16 "Watchdog Reset Status Register"
+  SFTW 0 "Last reset was a software reset" 0:"no" 1:"yes"
+  TOUT 1 "Last reset was a WDOG timeout" 0:"no" 1:"yes"
+  POR 4 "Last reset was power-on" 0:"no" 1:"yes"
+reg WICR 0x06 w16 "Watchdog Interrupt Control Register"
+  WICT 7:0 "Interrupt before timeout: WICT x 0.5 s" fmt=lin:0:0.5:s
+  WTIS 14 "Interrupt status"
+  WIE 15 "Interrupt enable (write-once)"
+reg WMCR 0x08 w16 "Watchdog Miscellaneous Control Register"
+  PDE 0 "Power-down counter enable" 0:"disabled" 1:"enabled (16 s)"
+end
+
+########################################################################
+# uSDHC
+########################################################################
+block USDHC
+reg DS_ADDR 0x00 "DMA System Address" fmt=hex
+reg BLK_ATT 0x04 "Block Attributes"
+  BLKSIZE 12:0 "Transfer block size (bytes)" fmt=dec
+  BLKCNT 31:16 "Blocks count for current transfer" fmt=dec
+reg CMD_ARG 0x08 "Command Argument" fmt=hex
+reg CMD_XFR_TYP 0x0C "Command Transfer Type"
+  RSPTYP 17:16 "Response type" 0:"no response" 1:"136-bit" 2:"48-bit" 3:"48-bit busy"
+  CCCEN 19 "Command CRC check"
+  CICEN 20 "Command index check"
+  DPSEL 21 "Data present"
+  CMDTYP 23:22 "Command type" 0:"normal" 1:"suspend" 2:"resume" 3:"abort"
+  CMDINX 29:24 "Command index (CMDn)" fmt=dec
+reg CMD_RSP0 0x10 "Command Response 0" fmt=hex
+reg CMD_RSP1 0x14 "Command Response 1" fmt=hex
+reg CMD_RSP2 0x18 "Command Response 2" fmt=hex
+reg CMD_RSP3 0x1C "Command Response 3" fmt=hex
+reg DATA_BUFF_ACC_PORT 0x20 skip="Reading pops data from the internal data buffer" "Data Buffer Access Port"
+reg PRES_STATE 0x24 "Present State"
+  CIHB 0 "Command inhibit (CMD)" 0:"can issue" 1:"busy"
+  CDIHB 1 "Command inhibit (DATA)" 0:"can issue" 1:"busy"
+  DLA 2 "Data line active"
+  SDSTB 3 "SD clock stable" 0:"changing" 1:"stable"
+  IPGOFF 4 "IPG clock gated off"
+  HCKOFF 5 "HCLK gated off"
+  PEROFF 6 "IPG_PERCLK gated off"
+  SDOFF 7 "SD clock gated off"
+  WTA 8 "Write transfer active"
+  RTA 9 "Read transfer active"
+  BWEN 10 "Buffer write enable"
+  BREN 11 "Buffer read enable"
+  RTR 12 "Re-tuning request"
+  TSCD 15 "Tape select change done"
+  CINST 16 "Card inserted" 0:"no card" 1:"inserted"
+  CDPL 18 "Card detect pin level"
+  WPSPL 19 "Write protect switch pin level" 0:"write protected" 1:"write enabled"
+  CLSL 23 "CMD line signal level"
+  DLSL 31:24 "DATA[7:0] line signal level" fmt=hex
+reg PROT_CTRL 0x28 "Protocol Control"
+  LCTL 0 "LED control"
+  DTW 2:1 "Data transfer width" 0:"1-bit" 1:"4-bit" 2:"8-bit" 3:"reserved"
+  D3CD 3 "DATA3 as card detection"
+  EMODE 5:4 "Endian mode" 0:"big" 1:"half word big" 2:"little" 3:"reserved"
+  CDTL 6 "Card detect test level"
+  CDSS 7 "Card detect signal selection"
+  DMASEL 9:8 "DMA select" 0:"no DMA / simple" 1:"ADMA1" 2:"ADMA2" 3:"reserved"
+  SABGREQ 16 "Stop at block gap request"
+  CREQ 17 "Continue request"
+  RWCTL 18 "Read wait control"
+  IABG 19 "Interrupt at block gap"
+  RD_DONE_NO_8CLK 20 "Read done no 8 clock"
+  WECINT 24 "Wakeup on card interrupt"
+  WECINS 25 "Wakeup on card insertion"
+  WECRM 26 "Wakeup on card removal"
+  BURST_LEN_EN 29:27 "Burst length enable" fmt=hex
+  NON_EXACT_BLK_RD 30 "Non-exact block read"
+reg SYS_CTRL 0x2C "System Control"
+  DVS 7:4 "Divisor" fmt=div
+  SDCLKFS 15:8 "SD clock prescaler (0x01 /2, 0x02 /4, 0x04 /8 ...)" fmt=hex
+  DTOCV 19:16 "Data timeout counter value (SDCLK x 2^(n+13))" fmt=dec
+  IPP_RST_N 23 "Hardware reset to card"
+  RSTA 24 "Software reset for all"
+  RSTC 25 "Software reset for CMD line"
+  RSTD 26 "Software reset for DATA line"
+  INITA 27 "Initialization active (80 clocks)"
+reg INT_STATUS 0x30 "Interrupt Status (write 1 to clear)"
+  CC 0 "Command complete"
+  TC 1 "Transfer complete"
+  BGE 2 "Block gap event"
+  DINT 3 "DMA interrupt"
+  BWR 4 "Buffer write ready"
+  BRR 5 "Buffer read ready"
+  CINS 6 "Card insertion"
+  CRM 7 "Card removal"
+  CINT 8 "Card interrupt"
+  RTE 12 "Re-tuning event"
+  TP 14 "Tuning pass"
+  CTOE 16 "Command timeout error"
+  CCE 17 "Command CRC error"
+  CEBE 18 "Command end bit error"
+  CIE 19 "Command index error"
+  DTOE 20 "Data timeout error"
+  DCE 21 "Data CRC error"
+  DEBE 22 "Data end bit error"
+  AC12E 24 "Auto CMD12 error"
+  TNE 26 "Tuning error"
+  DMAE 28 "DMA error"
+reg INT_STATUS_EN 0x34 "Interrupt Status Enable" fmt=hex
+reg INT_SIGNAL_EN 0x38 "Interrupt Signal Enable" fmt=hex
+reg AUTOCMD12_ERR_STATUS 0x3C "Auto CMD12 Error Status"
+  AC12NE 0 "Auto CMD12 not executed"
+  AC12TOE 1 "Auto CMD12 timeout error"
+  AC12EBE 2 "Auto CMD12 end bit error"
+  AC12CE 3 "Auto CMD12 CRC error"
+  AC12IE 4 "Auto CMD12 index error"
+  CNIBAC12E 7 "Command not issued by auto CMD12 error"
+  EXECUTE_TUNING 22 "Execute tuning"
+  SMP_CLK_SEL 23 "Sample clock select" 0:"fixed" 1:"tuned"
+reg HOST_CTRL_CAP 0x40 "Host Controller Capabilities"
+  SDR50_SUPPORT 0 "SDR50 support"
+  SDR104_SUPPORT 1 "SDR104 support"
+  DDR50_SUPPORT 2 "DDR50 support"
+  TIME_COUNT_RETUNING 11:8 "Re-tuning timer" fmt=dec
+  USE_TUNING_SDR50 13 "Use tuning for SDR50"
+  RETUNING_MODE 15:14 "Re-tuning mode" fmt=dec
+  MBL 18:16 "Max block length" 0:"512 bytes" 1:"1024 bytes" 2:"2048 bytes" 3:"4096 bytes"
+  ADMAS 20 "ADMA support"
+  HSS 21 "High speed support"
+  DMAS 22 "DMA support"
+  SRS 23 "Suspend/resume support"
+  VS33 24 "3.3 V support"
+  VS30 25 "3.0 V support"
+  VS18 26 "1.8 V support"
+reg WTMK_LVL 0x44 "Watermark Level"
+  RD_WML 7:0 "Read watermark level (words)" fmt=dec
+  RD_BRST_LEN 12:8 "Read burst length" fmt=dec
+  WR_WML 23:16 "Write watermark level (words)" fmt=dec
+  WR_BRST_LEN 28:24 "Write burst length" fmt=dec
+reg MIX_CTRL 0x48 "Mixer Control"
+  DMAEN 0 "DMA enable"
+  BCEN 1 "Block count enable"
+  AC12EN 2 "Auto CMD12 enable"
+  DDR_EN 3 "Dual data rate mode" 0:"SDR" 1:"DDR"
+  DTDSEL 4 "Data transfer direction" 0:"write" 1:"read"
+  MSBSEL 5 "Multi/single block select" 0:"single" 1:"multiple"
+  NIBBLE_POS 6 "Nibble position (DDR 4-bit)"
+  AC23EN 7 "Auto CMD23 enable"
+  EXE_TUNE 22 "Execute tuning"
+  SMP_CLK_SEL 23 "Sample clock select" 0:"fixed" 1:"tuned"
+  AUTO_TUNE_EN 24 "Auto tuning enable"
+  FBCLK_SEL 25 "Feedback clock source"
+reg FORCE_EVENT 0x50 skip="Write-only register used to force events" "Force Event"
+reg ADMA_ERR_STATUS 0x54 "ADMA Error Status"
+  ADMAES 1:0 "ADMA error state" 0:"stop DMA" 1:"fetch descriptor" 2:"change address" 3:"transfer data"
+  ADMALME 2 "ADMA length mismatch error"
+  ADMADCE 3 "ADMA descriptor error"
+reg ADMA_SYS_ADDR 0x58 "ADMA System Address" fmt=hex
+reg DLL_CTRL 0x60 "DLL (Delay Line) Control"
+reg DLL_STATUS 0x64 "DLL Status"
+  DLL_STS_SLV_LOCK 0 "Slave delay line lock"
+  DLL_STS_REF_LOCK 1 "Reference delay line lock"
+reg CLK_TUNE_CTRL_STATUS 0x68 "CLK Tuning Control and Status"
+reg VEND_SPEC 0xC0 "Vendor Specific Register"
+  EXT_DMA_EN 0 "External DMA request enable"
+  VSELECT 1 "Voltage selection" 0:"3.3 V" 1:"1.8 V"
+  CONFLICT_CHK_EN 2 "Conflict check enable"
+  AC12_WR_CHKBUSY_EN 3 "Check busy after auto CMD12 for write"
+  FRC_SDCLK_ON 8 "Force SD clock on"
+  CRC_CHK_DIS 15 "CRC check disable"
+  CMD_BYTE_EN 31 "Command byte enable"
+reg MMC_BOOT 0xC4 "MMC Boot Register"
+  DTOCV_ACK 3:0 "Boot ACK timeout" fmt=dec
+  BOOT_ACK 4 "Boot ACK mode"
+  BOOT_MODE 5 "Boot mode" 0:"normal boot" 1:"alternative boot"
+  BOOT_EN 6 "Boot mode enable"
+  AUTO_SABG_EN 7 "Auto stop at block gap"
+  DISABLE_TIME_OUT 8 "Disable timeout"
+  BOOT_BLK_CNT 31:16 "Boot block count" fmt=dec
+reg VEND_SPEC2 0xC8 "Vendor Specific 2 Register"
+reg TUNING_CTRL 0xCC "Tuning Control Register"
+  TUNING_START_TAP 7:0 "Tuning start tap" fmt=dec
+  TUNING_COUNTER 15:8 "Tuning counter" fmt=dec
+  TUNING_STEP 18:16 "Tuning step" fmt=dec
+  TUNING_WINDOW 22:20 "Tuning window" fmt=dec
+  STD_TUNING_EN 24 "Standard tuning enable"
+end
+
+########################################################################
+# SNVS - Secure Non-Volatile Storage
+########################################################################
+block SNVS
+reg HPLR 0x00 "SNVS_HP Lock Register"
+  ZMK_WSL 0 "Zeroizable Master Key write soft lock"
+  ZMK_RSL 1 "Zeroizable Master Key read soft lock"
+  SRTC_SL 2 "Secure real time counter soft lock"
+  LPCALB_SL 3 "LP calibration soft lock"
+  MC_SL 4 "Monotonic counter soft lock"
+  GPR_SL 5 "General purpose register soft lock"
+  LPSVCR_SL 6 "LP security violation control soft lock"
+  LPTDCR_SL 8 "LP tamper detectors config soft lock"
+  MKS_SL 9 "Master key select soft lock"
+  HPSVCR_L 16 "HP security violation control lock"
+  HPSICR_L 17 "HP security interrupt control lock"
+  HAC_L 18 "High assurance counter lock"
+reg HPCOMR 0x04 "SNVS_HP Command Register"
+  SSM_ST 0 "SSM state transition request"
+  SSM_ST_DIS 1 "SSM secure to trusted transition disable"
+  SSM_SFNS_DIS 2 "SSM soft fail to non-secure transition disable"
+  LP_SWR 4 "LP software reset"
+  LP_SWR_DIS 5 "LP software reset disable"
+  SW_SV 8 "Software security violation"
+  SW_FSV 9 "Software fatal security violation"
+  SW_LPSV 10 "LP software security violation"
+  PROG_ZMK 12 "Program ZMK"
+  MKS_EN 13 "Master key select enable"
+  HAC_EN 16 "High assurance counter enable" 0:"disabled" 1:"enabled"
+  HAC_LOAD 17 "High assurance counter load"
+  HAC_CLEAR 18 "High assurance counter clear"
+  HAC_STOP 19 "High assurance counter stop"
+  NPSWA_EN 31 "Non-privileged software access enable" 0:"privileged only" 1:"any software"
+reg HPCR 0x08 "SNVS_HP Control Register"
+  RTC_EN 0 "HP real time counter enable" 0:"disabled" 1:"enabled"
+  HPTA_EN 1 "HP time alarm enable"
+  PI_EN 3 "HP periodic interrupt enable"
+  PI_FREQ 7:4 "Periodic interrupt frequency (bit n of RTC)" fmt=dec
+  HPCALB_EN 8 "HP real time counter calibration enable"
+  HPCALB_VAL 14:10 "HP calibration value" fmt=dec
+  HP_TS 16 "HP time synchronize"
+  BTN_CONFIG 26:24 "Button configuration"
+  BTN_MASK 27 "Button interrupt mask"
+reg HPSICR 0x0C "SNVS_HP Security Interrupt Control Register"
+reg HPSVCR 0x10 "SNVS_HP Security Violation Control Register"
+  LPSV_CFG 31:30 "LP security violation configuration" 0:"disabled" 1:"non-fatal" 2:"fatal" 3:"fatal"
+reg HPSR 0x14 "SNVS_HP Status Register"
+  HPTA 0 "HP time alarm"
+  PI 1 "Periodic interrupt"
+  LPDIS 4 "Low power disable"
+  BTN 6 "Button value"
+  BI 7 "Button interrupt"
+  SSM_STATE 11:8 "System Security Monitor state" 0:"Init" 1:"Hard Fail" 3:"Soft Fail" 8:"Init Intermediate" 9:"Check" 11:"Non-Secure" 13:"Trusted" 15:"Secure"
+  SYS_SECURITY_CFG 14:12 "System security configuration" 0:"FAB" 1:"Open" 3:"Closed" 7:"Field Return"
+  SYS_SECURE_BOOT 15 "Secure boot fuse" 0:"not set" 1:"set"
+  OTPMK_SYNDROME 24:16 "OTPMK ECC syndrome" fmt=hex
+  OTPMK_ZERO 27 "OTPMK is zero (not programmed)" 0:"programmed" 1:"zero"
+  ZMK_ZERO 31 "Zeroizable master key is zero" 0:"non-zero" 1:"zero"
+reg HPSVSR 0x18 "SNVS_HP Security Violation Status Register"
+  SV0 0 "Security violation 0 (CAAM)"
+  SV1 1 "Security violation 1 (JTAG)"
+  SV2 2 "Security violation 2 (WDOG2)"
+  SV4 4 "Security violation 4 (SRC)"
+  SV5 5 "Security violation 5 (OCOTP)"
+  SW_SV 13 "Software security violation"
+  SW_FSV 14 "Software fatal security violation"
+  SW_LPSV 15 "Software LP security violation"
+  ZMK_SYNDROME 24:16 "ZMK ECC syndrome" fmt=hex
+  ZMK_ECC_FAIL 27 "ZMK ECC failure"
+  LP_SEC_VIO 31 "LP security violation"
+reg HPHACIVR 0x1C "SNVS_HP High Assurance Counter IV Register" fmt=dec
+reg HPHACR 0x20 "SNVS_HP High Assurance Counter Register"
+reg HPRTCMR 0x24 "SNVS_HP Real Time Counter MSB Register"
+  RTC 14:0 "HP RTC most significant bits" fmt=dec
+reg HPRTCLR 0x28 "SNVS_HP Real Time Counter LSB Register"
+reg HPTAMR 0x2C "SNVS_HP Time Alarm MSB Register"
+reg HPTALR 0x30 "SNVS_HP Time Alarm LSB Register"
+reg LPLR 0x34 "SNVS_LP Lock Register"
+reg LPCR 0x38 "SNVS_LP Control Register"
+  SRTC_ENV 0 "Secure real time counter enable" 0:"disabled" 1:"enabled"
+  LPTA_EN 1 "LP time alarm enable"
+  MC_ENV 2 "Monotonic counter enable"
+  LPWUI_EN 3 "LP wake-up interrupt enable"
+  SRTC_INV_EN 4 "SRTC invalidation on violation"
+  DP_EN 5 "Dumb PMIC enable"
+  TOP 6 "Turn off power"
+  PWR_GLITCH_EN 7 "Power glitch detection enable"
+  LPCALB_EN 8 "LP calibration enable"
+  LPCALB_VAL 14:10 "LP calibration value" fmt=dec
+  BTN_PRESS_TIME 17:16 "Button press time out"
+  DEBOUNCE 19:18 "Debounce time"
+  ON_TIME 21:20 "Turn-on time"
+  PK_EN 22 "PMIC on request enable"
+  PK_OVERRIDE 23 "PMIC on request override"
+reg LPMKCR 0x3C "SNVS_LP Master Key Control Register"
+  MASTER_KEY_SEL 1:0 "Master key select" 0:"OTPMK" 1:"OTPMK" 2:"ZMK" 3:"XOR(OTPMK,ZMK)"
+  ZMK_HWP 2 "ZMK hardware programming mode"
+  ZMK_VAL 3 "ZMK valid"
+  ZMK_ECC_EN 4 "ZMK ECC check enable"
+  ZMK_ECC_VALUE 15:7 "ZMK ECC value" fmt=hex
+reg LPSVCR 0x40 "SNVS_LP Security Violation Control Register"
+reg LPTGFCR 0x44 "SNVS_LP Tamper Glitch Filters Configuration Register"
+reg LPTDCR 0x48 "SNVS_LP Tamper Detectors Configuration Register"
+  SRTCR_EN 1 "SRTC rollover tamper enable"
+  MCR_EN 2 "Monotonic counter rollover enable"
+  CT_EN 4 "Clock tamper enable" 0:"disabled" 1:"enabled"
+  TT_EN 5 "Temperature tamper enable" 0:"disabled" 1:"enabled"
+  VT_EN 6 "Voltage tamper enable" 0:"disabled" 1:"enabled"
+  ET1_EN 9 "External tamper 1 enable"
+  ET1P 11 "External tamper 1 polarity"
+  PFD_OBSERV 14 "Power fail detector state observability"
+  POR_OBSERV 15 "Power on reset state observability"
+  OSCB 28 "Oscillator bypass"
+reg LPSR 0x4C "SNVS_LP Status Register"
+  LPTA 0 "LP time alarm"
+  SRTCR 1 "Secure real time counter rollover"
+  MCR 2 "Monotonic counter rollover"
+  PGD 3 "Power supply glitch detected" 0:"no" 1:"yes"
+  CTD 4 "Clock tamper detected" 0:"no" 1:"yes"
+  TTD 5 "Temperature tamper detected" 0:"no" 1:"yes"
+  VTD 6 "Voltage tamper detected" 0:"no" 1:"yes"
+  ET1D 9 "External tamper 1 detected" 0:"no" 1:"yes"
+  ESVD 16 "External security violation detected"
+  EO 17 "Emergency off"
+  SPO 18 "Set power off"
+  LPNS 30 "LP section is non-secured"
+  LPS 31 "LP section is secured"
+reg LPSRTCMR 0x50 "SNVS_LP Secure Real Time Counter MSB Register"
+  SRTC 14:0 "LP SRTC most significant bits" fmt=dec
+reg LPSRTCLR 0x54 "SNVS_LP Secure Real Time Counter LSB Register"
+reg LPTAR 0x58 "SNVS_LP Time Alarm Register"
+reg LPSMCMR 0x5C "SNVS_LP Secure Monotonic Counter MSB Register"
+  MON_COUNTER 15:0 "Monotonic counter MSB" fmt=dec
+  MC_ERA_BITS 31:16 "Monotonic counter era bits" fmt=hex
+reg LPSMCLR 0x60 "SNVS_LP Secure Monotonic Counter LSB Register"
+reg LPPGDR 0x64 "SNVS_LP Power Glitch Detector Register (must hold 0x41736166)"
+reg LPGPR 0x68 "SNVS_LP General Purpose Register"
+reg HPVIDR1 0xBF8 "SNVS_HP Version ID Register 1"
+  MINOR_REV 7:0 "Minor revision" fmt=dec
+  MAJOR_REV 15:8 "Major revision" fmt=dec
+  IP_ID 31:16 "IP identifier" fmt=hex
+reg HPVIDR2 0xBFC "SNVS_HP Version ID Register 2"
+  CONFIG_OPT 7:0 "Configuration options" fmt=hex
+  ECO_REV 15:8 "ECO revision" fmt=dec
+  INTG_OPT 23:16 "Integration options" fmt=hex
+  IP_ERA 31:24 "IP era" fmt=dec
+end
+

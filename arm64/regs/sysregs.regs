@@ -1,0 +1,353 @@
+# ARMv8-A AArch64 system register database (any GOARCH=arm64 target)
+#
+# TamaGo runs AArch64 unikernels at EL1, only EL1/EL0 accessible registers
+# are listed. Registers of optional features are gated on ID_AA64* fields as
+# accessing an unimplemented system register is UNDEFINED (exception).
+
+block AARCH64
+reg CurrentEL cp w64 "Current exception level"
+  EL 3:2 "Exception level" 0:"EL0" 1:"EL1" 2:"EL2" 3:"EL3"
+reg DAIF cp w64 "Interrupt mask bits"
+  F 6 "FIQ mask" 0:"enabled" 1:"masked"
+  I 7 "IRQ mask" 0:"enabled" 1:"masked"
+  A 8 "SError mask" 0:"enabled" 1:"masked"
+  D 9 "Debug exception mask" 0:"enabled" 1:"masked"
+reg SPSel cp w64 "Stack pointer select"
+  SP 0 "Stack pointer" 0:"SP_EL0" 1:"SP_ELx"
+reg MIDR_EL1 cp w64 "Main ID Register"
+  REVISION 3:0 "Revision (pN)" fmt=dec
+  PARTNUM 15:4 "Part number" 0xD03:"Cortex-A53" 0xD04:"Cortex-A35" 0xD05:"Cortex-A55" 0xD07:"Cortex-A57" 0xD08:"Cortex-A72" 0xD09:"Cortex-A73" 0xD0A:"Cortex-A75" 0xD0B:"Cortex-A76" 0xD0C:"Neoverse-N1" 0xD0D:"Cortex-A77" 0xD40:"Neoverse-V1" 0xD41:"Cortex-A78" 0xD49:"Neoverse-N2" 0xD4F:"Neoverse-V2" 0x000:"QEMU max / unknown"
+  ARCHITECTURE 19:16 "Architecture" 15:"defined by ID registers"
+  VARIANT 23:20 "Variant (rN)" fmt=dec
+  IMPLEMENTER 31:24 "Implementer" 0x41:"Arm" 0x42:"Broadcom" 0x43:"Cavium" 0x46:"Fujitsu" 0x48:"HiSilicon" 0x4E:"NVIDIA" 0x51:"Qualcomm" 0x61:"Apple" 0xC0:"Ampere" 0x00:"software"
+reg MPIDR_EL1 cp w64 "Multiprocessor Affinity Register"
+  AFF0 7:0 "Affinity level 0 (core)" fmt=dec
+  AFF1 15:8 "Affinity level 1 (cluster)" fmt=dec
+  AFF2 23:16 "Affinity level 2" fmt=dec
+  MT 24 "Multithreading affinity"
+  U 30 "Uniprocessor" 0:"multiprocessor" 1:"uniprocessor"
+  AFF3 39:32 "Affinity level 3" fmt=dec
+reg REVIDR_EL1 cp w64 "Revision ID Register" fmt=hex
+reg ID_AA64PFR0_EL1 cp w64 "Processor Feature Register 0"
+  EL0 3:0 "EL0 support" 1:"AArch64 only" 2:"AArch64 and AArch32"
+  EL1 7:4 "EL1 support" 1:"AArch64 only" 2:"AArch64 and AArch32"
+  EL2 11:8 "EL2 support" 0:"not implemented" 1:"AArch64 only" 2:"AArch64 and AArch32"
+  EL3 15:12 "EL3 support" 0:"not implemented" 1:"AArch64 only" 2:"AArch64 and AArch32"
+  FP 19:16 "Floating point" 0:"implemented" 1:"with half precision" 15:"not implemented"
+  ADVSIMD 23:20 "Advanced SIMD" 0:"implemented" 1:"with half precision" 15:"not implemented"
+  GIC 27:24 "GIC system register interface" 0:"not implemented" 1:"GICv3/v4" 3:"GICv4.1"
+  RAS 31:28 "RAS extension" 0:"not implemented" 1:"RAS" 2:"RASv1p1" 3:"RASv2"
+  SVE 35:32 "Scalable vector extension" 0:"not implemented" 1:"SVE"
+  SEL2 39:36 "Secure EL2" 0:"not implemented" 1:"implemented"
+  MPAM 43:40 "MPAM major version" fmt=dec
+  AMU 47:44 "Activity monitors" 0:"not implemented" 1:"AMUv1" 2:"AMUv1p1"
+  DIT 51:48 "Data independent timing" 0:"not implemented" 1:"implemented"
+  RME 55:52 "Realm management" 0:"not implemented" 1:"RMEv1"
+  CSV2 59:56 "Speculative use of branch targets restricted" 0:"not disclosed" 1:"CSV2" 2:"CSV2_2" 3:"CSV2_3"
+  CSV3 63:60 "Speculative use of faulting data restricted (Meltdown safe)" 0:"not disclosed" 1:"safe"
+reg ID_AA64PFR1_EL1 cp w64 "Processor Feature Register 1"
+  BT 3:0 "Branch target identification" 0:"not implemented" 1:"BTI"
+  SSBS 7:4 "Speculative store bypass safe" 0:"not implemented" 1:"PSTATE.SSBS" 2:"with MSR/MRS"
+  MTE 11:8 "Memory tagging" 0:"not implemented" 1:"instructions only" 2:"MTE2" 3:"MTE3"
+  RAS_FRAC 15:12 "RAS fractional version" fmt=dec
+  MPAM_FRAC 19:16 "MPAM fractional version" fmt=dec
+  SME 27:24 "Scalable matrix extension" 0:"not implemented" 1:"SME" 2:"SME2"
+  RNDR_TRAP 31:28 "Random number trap" fmt=dec
+  CSV2_FRAC 35:32 "CSV2 fractional" fmt=dec
+  NMI 39:36 "Non-maskable interrupts" 0:"not implemented" 1:"implemented"
+  GCS 47:44 "Guarded control stack" 0:"not implemented" 1:"implemented"
+reg ID_AA64PFR2_EL1 cp w64 "Processor Feature Register 2 (RAZ if not implemented)" fmt=hex
+reg ID_AA64DFR0_EL1 cp w64 "Debug Feature Register 0"
+  DEBUGVER 3:0 "Debug architecture" 6:"Armv8" 7:"Armv8 + VHE" 8:"Armv8.2" 9:"Armv8.4" 10:"Armv8.8" 11:"Armv8.9"
+  TRACEVER 7:4 "Trace unit system register interface" 0:"not implemented" 1:"implemented"
+  PMUVER 11:8 "Performance monitors" 0:"not implemented" 1:"PMUv3" 4:"PMUv3 Armv8.1" 5:"PMUv3 Armv8.4" 6:"PMUv3 Armv8.5" 7:"PMUv3 Armv8.7" 8:"PMUv3 Armv8.8" 15:"IMPLEMENTATION DEFINED"
+  BRPS 15:12 "Breakpoints - 1" fmt=div
+  PMSS 19:16 "PMU snapshot" fmt=dec
+  WRPS 23:20 "Watchpoints - 1" fmt=div
+  CTX_CMPS 31:28 "Context-aware breakpoints - 1" fmt=div
+  PMSVER 35:32 "Statistical profiling" 0:"not implemented" 1:"SPE" 2:"SPEv1p1" 3:"SPEv1p2"
+  DOUBLELOCK 39:36 "OS double lock" 0:"implemented" 15:"not implemented"
+  TRACEFILT 43:40 "Trace filter" fmt=dec
+  TRACEBUFFER 47:44 "Trace buffer extension" fmt=dec
+  MTPMU 51:48 "Multi-threaded PMU" fmt=dec
+  BRBE 55:52 "Branch record buffer" fmt=dec
+reg ID_AA64DFR1_EL1 cp w64 "Debug Feature Register 1" fmt=hex
+reg ID_AA64AFR0_EL1 cp w64 "Auxiliary Feature Register 0" fmt=hex
+reg ID_AA64ISAR0_EL1 cp w64 "Instruction Set Attribute Register 0"
+  AES 7:4 "AES instructions" 0:"not implemented" 1:"AES" 2:"AES + PMULL"
+  SHA1 11:8 "SHA1 instructions" 0:"not implemented" 1:"implemented"
+  SHA2 15:12 "SHA2 instructions" 0:"not implemented" 1:"SHA256" 2:"SHA256 + SHA512"
+  CRC32 19:16 "CRC32 instructions" 0:"not implemented" 1:"implemented"
+  ATOMIC 23:20 "Atomic instructions (LSE)" 0:"not implemented" 2:"LSE" 3:"LSE128"
+  TME 27:24 "Transactional memory" fmt=dec
+  RDM 31:28 "SQRDMLAH/SQRDMLSH" fmt=dec
+  SHA3 35:32 "SHA3 instructions" 0:"not implemented" 1:"implemented"
+  SM3 39:36 "SM3 instructions" fmt=dec
+  SM4 43:40 "SM4 instructions" fmt=dec
+  DP 47:44 "Dot product" fmt=dec
+  FHM 51:48 "FMLAL/FMLSL" fmt=dec
+  TS 55:52 "Flag manipulation" fmt=dec
+  TLB 59:56 "Outer shareable / range TLB maintenance" fmt=dec
+  RNDR 63:60 "RNDR/RNDRRS random number" 0:"not implemented" 1:"implemented"
+reg ID_AA64ISAR1_EL1 cp w64 "Instruction Set Attribute Register 1"
+  DPB 3:0 "DC CVAP/CVADP" fmt=dec
+  APA 7:4 "Address authentication (QARMA5)" fmt=dec
+  API 11:8 "Address authentication (IMP DEF)" fmt=dec
+  JSCVT 15:12 "FJCVTZS" fmt=dec
+  FCMA 19:16 "Complex number" fmt=dec
+  LRCPC 23:20 "Load-acquire RCpc" fmt=dec
+  GPA 27:24 "Generic authentication (QARMA5)" fmt=dec
+  GPI 31:28 "Generic authentication (IMP DEF)" fmt=dec
+  FRINTTS 35:32 "FRINT32/64" fmt=dec
+  SB 39:36 "Speculation barrier" 0:"not implemented" 1:"SB"
+  SPECRES 43:40 "Prediction invalidation" fmt=dec
+  BF16 47:44 "BFloat16" fmt=dec
+  DGH 51:48 "Data gathering hint" fmt=dec
+  I8MM 55:52 "Int8 matrix multiply" fmt=dec
+  XS 59:56 "XS attribute" fmt=dec
+  LS64 63:60 "64-byte loads/stores" fmt=dec
+reg ID_AA64ISAR2_EL1 cp w64 "Instruction Set Attribute Register 2 (RAZ if not implemented)" fmt=hex
+reg ID_AA64MMFR0_EL1 cp w64 "Memory Model Feature Register 0"
+  PARANGE 3:0 "Physical address range" 0:"32 bits, 4 GB" 1:"36 bits, 64 GB" 2:"40 bits, 1 TB" 3:"42 bits, 4 TB" 4:"44 bits, 16 TB" 5:"48 bits, 256 TB" 6:"52 bits, 4 PB" 7:"56 bits"
+  ASIDBITS 7:4 "ASID size" 0:"8 bits" 2:"16 bits"
+  BIGEND 11:8 "Mixed endian" fmt=dec
+  SNSMEM 15:12 "Secure/Non-secure memory distinction" fmt=dec
+  BIGENDEL0 19:16 "Mixed endian at EL0" fmt=dec
+  TGRAN16 23:20 "16 KB granule" 0:"not supported" 1:"supported" 2:"52-bit"
+  TGRAN64 27:24 "64 KB granule" 0:"supported" 15:"not supported"
+  TGRAN4 31:28 "4 KB granule" 0:"supported" 1:"52-bit" 15:"not supported"
+  ECV 63:60 "Enhanced counter virtualization" fmt=dec
+  FGT 59:56 "Fine-grained traps" fmt=dec
+reg ID_AA64MMFR1_EL1 cp w64 "Memory Model Feature Register 1"
+  HAFDBS 3:0 "Hardware access flag / dirty state" 0:"not supported" 1:"access flag" 2:"access flag + dirty"
+  VMIDBITS 7:4 "VMID size" 0:"8 bits" 2:"16 bits"
+  VH 11:8 "Virtualization host extensions" fmt=dec
+  HPDS 15:12 "Hierarchical permission disables" fmt=dec
+  LO 19:16 "LORegions" fmt=dec
+  PAN 23:20 "Privileged access never" 0:"not supported" 1:"PAN" 2:"PAN2" 3:"PAN3"
+  SPECSEI 27:24 "SError on speculative reads" fmt=dec
+  XNX 31:28 "EL0/EL1 execute-never distinction" fmt=dec
+  TWED 35:32 "Delayed WFE trapping" fmt=dec
+  ETS 39:36 "Enhanced translation synchronization" fmt=dec
+reg ID_AA64MMFR2_EL1 cp w64 "Memory Model Feature Register 2"
+  CNP 3:0 "Common not private translations" fmt=dec
+  UAO 7:4 "User access override" fmt=dec
+  LSM 11:8 "LSMAOE/nTLSMD" fmt=dec
+  IESB 15:12 "Implicit error synchronization" fmt=dec
+  VARANGE 19:16 "Virtual address range" 0:"48 bits" 1:"52 bits (64 KB granule)" 2:"56 bits"
+  CCIDX 23:20 "64-bit CCSIDR" fmt=dec
+  NV 27:24 "Nested virtualization" fmt=dec
+  ST 31:28 "Small translation tables" fmt=dec
+  AT 35:32 "Unaligned single-copy atomicity" fmt=dec
+  IDS 39:36 "ID space traps to EL2" fmt=dec
+  FWB 43:40 "Stage 2 forced write-back" fmt=dec
+  TTL 51:48 "TTL hint" fmt=dec
+  BBM 55:52 "Break-before-make levels" fmt=dec
+  EVT 59:56 "Enhanced virtualization traps" fmt=dec
+  E0PD 63:60 "E0PD mechanism" fmt=dec
+reg ID_AA64MMFR3_EL1 cp w64 "Memory Model Feature Register 3 (RAZ if not implemented)" fmt=hex
+reg CTR_EL0 cp w64 "Cache Type Register"
+  IMINLINE 3:0 "I-cache min line (log2 words)" fmt=dec
+  L1IP 15:14 "L1 I-cache policy" 0:"VPIPT" 1:"AIVIVT" 2:"VIPT" 3:"PIPT"
+  DMINLINE 19:16 "D-cache min line (log2 words)" fmt=dec
+  ERG 23:20 "Exclusives reservation granule (log2 words)" fmt=dec
+  CWG 27:24 "Cache writeback granule (log2 words)" fmt=dec
+  IDC 28 "D-cache clean to PoU not required for I/D coherence"
+  DIC 29 "I-cache invalidation not required for I/D coherence"
+reg DCZID_EL0 cp w64 "Data Cache Zero ID"
+  BS 3:0 "DC ZVA block size (log2 words)" fmt=dec
+  DZP 4 "DC ZVA prohibited" 0:"permitted" 1:"prohibited"
+reg CLIDR_EL1 cp w64 "Cache Level ID Register"
+  CTYPE1 2:0 "Level 1 cache" 0:"none" 1:"I only" 2:"D only" 3:"separate I+D" 4:"unified"
+  CTYPE2 5:3 "Level 2 cache" 0:"none" 1:"I only" 2:"D only" 3:"separate I+D" 4:"unified"
+  CTYPE3 8:6 "Level 3 cache" 0:"none" 1:"I only" 2:"D only" 3:"separate I+D" 4:"unified"
+  LOUIS 23:21 "Level of unification inner shareable" fmt=dec
+  LOC 26:24 "Level of coherence" fmt=dec
+  LOUU 29:27 "Level of unification uniprocessor" fmt=dec
+reg SCTLR_EL1 cp w64 "System Control Register (EL1)"
+  M 0 "MMU" 0:"disabled" 1:"enabled"
+  A 1 "Alignment checking" 0:"disabled" 1:"enabled"
+  C 2 "Data cache" 0:"disabled" 1:"enabled"
+  SA 3 "SP alignment check (EL1)"
+  SA0 4 "SP alignment check (EL0)"
+  CP15BEN 5 "AArch32 CP15 barriers"
+  NAA 6 "Non-aligned access"
+  ITD 7 "IT disable"
+  SED 8 "SETEND disable"
+  UMA 9 "User mask access (DAIF at EL0)"
+  ENRCTX 10 "EL0 access to speculation restriction instructions"
+  EOS 11 "Exception exit context synchronizing"
+  I 12 "Instruction cache" 0:"disabled" 1:"enabled"
+  ENDB 13 "Pointer authentication (data B key)"
+  DZE 14 "DC ZVA at EL0"
+  UCT 15 "CTR_EL0 at EL0"
+  NTWI 16 "WFI at EL0 not trapped"
+  NTWE 18 "WFE at EL0 not trapped"
+  WXN 19 "Write permission implies execute-never"
+  TSCXT 20 "SCXTNUM_EL0 trap"
+  IESB 21 "Implicit error synchronization"
+  EIS 22 "Exception entry context synchronizing"
+  SPAN 23 "Set PAN on exception"
+  E0E 24 "EL0 endianness" 0:"little" 1:"big"
+  EE 25 "EL1 endianness" 0:"little" 1:"big"
+  UCI 26 "Cache maintenance at EL0"
+  ENDA 27 "Pointer authentication (data A key)"
+  NTLSMD 28 "No trap load multiple to device"
+  LSMAOE 29 "Load multiple atomicity"
+  ENIB 30 "Pointer authentication (instruction B key)"
+  ENIA 31 "Pointer authentication (instruction A key)"
+  BT0 35 "BTI at EL0"
+  BT1 36 "BTI at EL1"
+  ITFSB 37 "Tag check fault synchronization"
+  TCF0 39:38 "Tag check fault at EL0" fmt=dec
+  TCF 41:40 "Tag check fault at EL1" fmt=dec
+  ATA0 42 "Allocation tag access EL0"
+  ATA 43 "Allocation tag access EL1"
+  DSSBS 44 "Default PSTATE.SSBS"
+reg ACTLR_EL1 cp w64 "Auxiliary Control Register (IMPLEMENTATION DEFINED)" fmt=hex
+reg CPACR_EL1 cp w64 "Architectural Feature Access Control"
+  ZEN 17:16 "SVE trapping" 0:"trap EL0/EL1" 1:"trap EL0" 2:"trap EL0/EL1" 3:"no trap"
+  FPEN 21:20 "FP/SIMD trapping" 0:"trap EL0/EL1" 1:"trap EL0" 2:"trap EL0/EL1" 3:"no trap"
+  SMEN 25:24 "SME trapping" 0:"trap EL0/EL1" 1:"trap EL0" 2:"trap EL0/EL1" 3:"no trap"
+  TTA 28 "Trace register access trap"
+reg TTBR0_EL1 cp w64 "Translation Table Base Register 0"
+  BADDR 47:1 "Table base address / 2" fmt=hex
+  ASID 63:48 "ASID" fmt=dec
+reg TTBR1_EL1 cp w64 "Translation Table Base Register 1"
+  BADDR 47:1 "Table base address / 2" fmt=hex
+  ASID 63:48 "ASID" fmt=dec
+reg TCR_EL1 cp w64 "Translation Control Register"
+  T0SZ 5:0 "TTBR0 region size: 64 - T0SZ address bits" fmt=dec
+  EPD0 7 "Disable TTBR0 walks"
+  IRGN0 9:8 "TTBR0 inner cacheability" 0:"non-cacheable" 1:"WB-WA" 2:"WT" 3:"WB no WA"
+  ORGN0 11:10 "TTBR0 outer cacheability" 0:"non-cacheable" 1:"WB-WA" 2:"WT" 3:"WB no WA"
+  SH0 13:12 "TTBR0 shareability" 0:"non-shareable" 2:"outer" 3:"inner"
+  TG0 15:14 "TTBR0 granule" 0:"4 KB" 1:"64 KB" 2:"16 KB"
+  T1SZ 21:16 "TTBR1 region size: 64 - T1SZ address bits" fmt=dec
+  A1 22 "ASID selection" 0:"TTBR0" 1:"TTBR1"
+  EPD1 23 "Disable TTBR1 walks"
+  IRGN1 25:24 "TTBR1 inner cacheability" 0:"non-cacheable" 1:"WB-WA" 2:"WT" 3:"WB no WA"
+  ORGN1 27:26 "TTBR1 outer cacheability" 0:"non-cacheable" 1:"WB-WA" 2:"WT" 3:"WB no WA"
+  SH1 29:28 "TTBR1 shareability" 0:"non-shareable" 2:"outer" 3:"inner"
+  TG1 31:30 "TTBR1 granule" 1:"16 KB" 2:"4 KB" 3:"64 KB"
+  IPS 34:32 "Intermediate physical address size" 0:"32 bits" 1:"36 bits" 2:"40 bits" 3:"42 bits" 4:"44 bits" 5:"48 bits" 6:"52 bits"
+  AS 36 "ASID size" 0:"8 bits" 1:"16 bits"
+  TBI0 37 "Top byte ignored (TTBR0)"
+  TBI1 38 "Top byte ignored (TTBR1)"
+  HA 39 "Hardware access flag"
+  HD 40 "Hardware dirty state"
+reg MAIR_EL1 cp w64 "Memory Attribute Indirection Register"
+  ATTR%d 7:0 "Memory attribute" x=8 0x00:"Device-nGnRnE" 0x04:"Device-nGnRE" 0x08:"Device-nGRE" 0x0C:"Device-GRE" 0x44:"Normal non-cacheable" 0xBB:"Normal write-through" 0xFF:"Normal write-back RW-allocate" 0xEE:"Normal write-back R-allocate"
+reg AMAIR_EL1 cp w64 "Auxiliary Memory Attribute Indirection Register" fmt=hex
+reg VBAR_EL1 cp w64 "Vector Base Address Register" fmt=hex
+reg ISR_EL1 cp w64 "Interrupt Status Register"
+  F 6 "FIQ pending"
+  I 7 "IRQ pending"
+  A 8 "SError pending"
+reg ESR_EL1 cp w64 "Exception Syndrome Register (last exception taken to EL1)"
+  ISS 24:0 "Instruction specific syndrome" fmt=hex
+  IL 25 "Instruction length" 0:"16-bit" 1:"32-bit"
+  EC 31:26 "Exception class" 0x00:"unknown" 0x01:"WFI/WFE" 0x07:"SVE/SIMD/FP access" 0x0E:"illegal execution state" 0x15:"SVC (AArch64)" 0x18:"MSR/MRS trap" 0x20:"instruction abort (lower EL)" 0x21:"instruction abort (same EL)" 0x22:"PC alignment" 0x24:"data abort (lower EL)" 0x25:"data abort (same EL)" 0x26:"SP alignment" 0x2C:"FP exception" 0x2F:"SError" 0x30:"breakpoint (lower EL)" 0x31:"breakpoint (same EL)" 0x3C:"BRK"
+reg FAR_EL1 cp w64 "Fault Address Register" fmt=hex
+reg ELR_EL1 cp w64 "Exception Link Register (EL1)" fmt=hex
+reg SPSR_EL1 cp w64 "Saved Program Status Register (EL1)"
+  M 3:0 "Exception level/stack" 0:"EL0t" 4:"EL1t" 5:"EL1h"
+  F 6 "FIQ mask"
+  I 7 "IRQ mask"
+  A 8 "SError mask"
+  D 9 "Debug mask"
+reg PAR_EL1 cp w64 "Physical Address Register (last AT result)"
+  F 0 "Translation aborted"
+  PA 51:12 "Physical address (4 KB units)" fmt=hex
+reg CONTEXTIDR_EL1 cp w64 "Context ID Register" fmt=hex
+reg TPIDR_EL0 cp w64 "EL0 read/write software thread ID" fmt=hex
+reg TPIDRRO_EL0 cp w64 "EL0 read-only software thread ID" fmt=hex
+reg TPIDR_EL1 cp w64 "EL1 software thread ID" fmt=hex
+reg MDSCR_EL1 cp w64 "Monitor Debug System Control Register"
+  SS 0 "Software step"
+  KDE 13 "Local kernel debug enable"
+  MDE 15 "Monitor debug events"
+reg OSLSR_EL1 cp w64 "OS Lock Status Register"
+  OSLK 1 "OS lock" 0:"unlocked" 1:"locked"
+reg FPCR cp w64 need=fp "Floating-point Control Register"
+  FZ16 19 "Flush-to-zero (half precision)"
+  RMODE 23:22 "Rounding mode" 0:"nearest" 1:"plus infinity" 2:"minus infinity" 3:"zero"
+  FZ 24 "Flush-to-zero"
+  DN 25 "Default NaN"
+  AHP 26 "Alternative half precision"
+reg FPSR cp w64 need=fp "Floating-point Status Register"
+  IOC 0 "Invalid operation (cumulative)"
+  DZC 1 "Division by zero (cumulative)"
+  OFC 2 "Overflow (cumulative)"
+  UFC 3 "Underflow (cumulative)"
+  IXC 4 "Inexact (cumulative)"
+  IDC 7 "Input denormal (cumulative)"
+  QC 27 "Saturation (cumulative)"
+reg CNTFRQ_EL0 cp w64 "Counter-timer Frequency (Hz)" fmt=dec
+reg CNTPCT_EL0 cp w64 "Counter-timer Physical Count (live)" fmt=dec
+reg CNTVCT_EL0 cp w64 "Counter-timer Virtual Count (live)" fmt=dec
+reg CNTKCTL_EL1 cp w64 "Counter-timer Kernel Control"
+  EL0PCTEN 0 "EL0 physical counter access"
+  EL0VCTEN 1 "EL0 virtual counter access"
+  EVNTEN 2 "Event stream"
+  EVNTI 7:4 "Event stream counter bit" fmt=dec
+  EL0VTEN 8 "EL0 virtual timer access"
+  EL0PTEN 9 "EL0 physical timer access"
+reg CNTP_CTL_EL0 cp w64 "Physical timer control"
+  ENABLE 0 "Timer enable" 0:"disabled" 1:"enabled"
+  IMASK 1 "Interrupt mask" 0:"not masked" 1:"masked"
+  ISTATUS 2 "Timer condition met" 0:"no" 1:"yes"
+reg CNTP_CVAL_EL0 cp w64 "Physical timer compare value" fmt=dec
+reg CNTV_CTL_EL0 cp w64 "Virtual timer control"
+  ENABLE 0 "Timer enable" 0:"disabled" 1:"enabled"
+  IMASK 1 "Interrupt mask" 0:"not masked" 1:"masked"
+  ISTATUS 2 "Timer condition met" 0:"no" 1:"yes"
+reg CNTV_CVAL_EL0 cp w64 "Virtual timer compare value" fmt=dec
+reg PMCR_EL0 cp w64 need=pmu "Performance Monitors Control"
+  E 0 "Counters enable" 0:"disabled" 1:"enabled"
+  C 2 "Cycle counter reset (write)"
+  D 3 "Clock divider (every 64 cycles)"
+  LC 6 "Long cycle counter"
+  N 15:11 "Number of event counters" fmt=dec
+  IDCODE 23:16 "Identification code" fmt=hex
+  IMP 31:24 "Implementer" fmt=hex
+reg PMCNTENSET_EL0 cp w64 need=pmu "Performance Monitors Count Enable Set"
+  C 31 "Cycle counter enabled"
+reg PMCCNTR_EL0 cp w64 need=pmu "Performance Monitors Cycle Count (live)" fmt=dec
+reg PMUSERENR_EL0 cp w64 need=pmu "Performance Monitors User Enable"
+  EN 0 "EL0 access"
+reg ICC_SRE_EL1 cp w64 need=gic "GIC CPU interface System Register Enable"
+  SRE 0 "System register interface" 0:"memory mapped" 1:"system registers"
+  DFB 1 "Disable FIQ bypass"
+  DIB 2 "Disable IRQ bypass"
+reg RNDR cp w64 skip="Reading returns (consumes) a random number" "Random Number"
+end
+
+block GICV3_SYSREG
+reg ICC_PMR_EL1 cp w64 "Interrupt Priority Mask"
+  PRIORITY 7:0 "Priority mask" fmt=hex
+reg ICC_BPR1_EL1 cp w64 "Binary Point (group 1)"
+  BINARYPOINT 2:0 "Priority grouping" fmt=dec
+reg ICC_CTLR_EL1 cp w64 "Interrupt Controller Control"
+  CBPR 0 "Common binary point"
+  EOIMODE 1 "EOI mode" 0:"drop + deactivate" 1:"drop only"
+  PMHE 6 "Priority mask hint"
+  PRIBITS 10:8 "Priority bits - 1" fmt=div
+  IDBITS 13:11 "Interrupt ID bits" 0:"16 bits" 1:"24 bits"
+  SEIS 14 "Local SEI generation"
+  A3V 15 "Affinity 3 support"
+  RSS 18 "Range selector support"
+  EXTRANGE 19 "Extended INTID range"
+reg ICC_IGRPEN0_EL1 cp w64 "Group 0 interrupt enable"
+  ENABLE 0 "Group 0 enabled" 0:"disabled" 1:"enabled"
+reg ICC_IGRPEN1_EL1 cp w64 "Group 1 interrupt enable"
+  ENABLE 0 "Group 1 enabled" 0:"disabled" 1:"enabled"
+reg ICC_RPR_EL1 cp w64 "Running Priority"
+  PRIORITY 7:0 "Running priority (0xFF = idle)" fmt=hex
+reg ICC_HPPIR1_EL1 cp w64 "Highest Priority Pending Interrupt (group 1)"
+  INTID 23:0 "Interrupt ID (1023 = none)" fmt=dec
+reg ICC_IAR1_EL1 cp skip="Reading acknowledges the highest priority pending interrupt" "Interrupt Acknowledge (group 1)"
+end
+
+periph CPU 0 AARCH64 group="CPU" percpu "AArch64 EL1/EL0 system registers, generic timer, PMU"
+periph GIC_CPUIF 0 GICV3_SYSREG group="Interrupts" percpu need=gic req=cp:ICC_SRE_EL1:0x1:0x1 "GICv3 CPU interface (system registers), read only when the system register interface is enabled"

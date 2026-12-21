@@ -1,0 +1,117 @@
+# NXP i.MX8M Plus register database (GOARCH=arm64, tags imx8mpevk or imx8mp)
+#
+# Shared NXP IP blocks (UART, GPIO, WDOG, uSDHC, SNVS) are defined in
+# db/nxp. On i.MX8M accessing a module whose CCM clock root gate (CCGR) is
+# off hangs the bus, every block is therefore gated on its CCGR setting.
+
+########################################################################
+# GICv3 distributor and CPU0 redistributor
+########################################################################
+block GICD3
+reg GICD_CTLR 0x0000 "Distributor Control Register"
+  ENABLEGRP0 0 "Group 0 enabled" 0:"disabled" 1:"enabled"
+  ENABLEGRP1NS 1 "Non-secure group 1 enabled" 0:"disabled" 1:"enabled"
+  ENABLEGRP1S 2 "Secure group 1 enabled" 0:"disabled" 1:"enabled"
+  ARE_S 4 "Affinity routing (secure)" 0:"disabled" 1:"enabled"
+  ARE_NS 5 "Affinity routing (non-secure)" 0:"disabled" 1:"enabled"
+  DS 6 "Disable security" 0:"two security states" 1:"single security state"
+  RWP 31 "Register write pending" 0:"idle" 1:"pending"
+reg GICD_TYPER 0x0004 "Interrupt Controller Type Register"
+  ITLINESNUMBER 4:0 "SPI lines: 32 x (N+1)" fmt=div
+  CPUNUMBER 7:5 "CPUs (legacy) - 1" fmt=div
+  ESPI 8 "Extended SPI range"
+  NMI 9 "Non-maskable interrupts"
+  SECURITYEXTN 10 "Two security states" 0:"no" 1:"yes"
+  NUM_LPIS 15:11 "LPIs" fmt=dec
+  MBIS 16 "Message based interrupts"
+  LPIS 17 "LPIs supported"
+  DVIS 18 "Direct virtual LPI injection"
+  IDBITS 23:19 "Interrupt ID bits - 1" fmt=div
+  A3V 24 "Affinity 3 valid"
+  NO1N 25 "1 of N SPI not supported"
+  RSS 26 "Range selector support"
+reg GICD_IIDR 0x0008 "Distributor Implementer Identification"
+  IMPLEMENTER 11:0 "JEP106 implementer (0x43B = Arm)" fmt=hex
+  REVISION 15:12 "Revision" fmt=dec
+  VARIANT 19:16 "Variant" fmt=dec
+  PRODUCTID 31:24 "Product ID" fmt=hex
+reg GICD_TYPER2 0x000C "Interrupt Controller Type Register 2" fmt=hex
+reg GICD_STATUSR 0x0010 "Error Reporting Status" fmt=hex
+reg GICD_IGROUPR%d 0x0080 n=6 "Interrupt Group (1 bit per INTID)" fmt=hex
+reg GICD_ISENABLER%d 0x0100 n=6 "Interrupt Set-Enable (1 bit per INTID)" fmt=hex
+reg GICD_ISPENDR%d 0x0200 n=6 "Interrupt Set-Pending (1 bit per INTID)" fmt=hex
+reg GICD_ISACTIVER%d 0x0300 n=6 "Interrupt Set-Active (1 bit per INTID)" fmt=hex
+reg GICD_ICFGR%d 0x0C00 n=12 "Interrupt Configuration (2 bits per INTID)" fmt=hex
+reg GICD_IGRPMODR%d 0x0D00 n=6 "Interrupt Group Modifier" fmt=hex
+reg GICD_PIDR2 0xFFE8 "Peripheral ID2"
+  ARCHREV 7:4 "GIC architecture" 1:"GICv1" 2:"GICv2" 3:"GICv3" 4:"GICv4"
+end
+
+block GICR3
+reg GICR_CTLR 0x00000 "Redistributor Control"
+  ENABLELPIS 0 "LPIs enabled"
+  RWP 3 "Register write pending"
+  UWP 31 "Upstream write pending"
+reg GICR_IIDR 0x00004 "Redistributor Implementer Identification" fmt=hex
+reg GICR_TYPER 0x00008 w64 "Redistributor Type"
+  PLPIS 0 "Physical LPIs"
+  VLPIS 1 "Virtual LPIs"
+  DIRTY 2 "Dirty"
+  DIRECTLPI 3 "Direct LPI injection"
+  LAST 4 "Last redistributor in the series"
+  DPGS 5 "Disable processor selection"
+  PROCESSOR_NUMBER 23:8 "Processor number" fmt=dec
+  COMMONLPIAFF 25:24 "LPI affinity sharing" fmt=dec
+  PPINUM 31:27 "Extended PPI range" fmt=dec
+  AFFINITY 63:32 "Affinity value of this PE" fmt=hex
+reg GICR_WAKER 0x00014 "Redistributor Wake"
+  PROCESSORSLEEP 1 "Processor sleep" 0:"awake" 1:"asleep"
+  CHILDRENASLEEP 2 "Interface quiescent" 0:"active" 1:"quiescent"
+reg GICR_IGROUPR0 0x10080 "SGI/PPI group (1 bit per INTID 0-31)" fmt=hex
+reg GICR_ISENABLER0 0x10100 "SGI/PPI set-enable" fmt=hex
+reg GICR_ISPENDR0 0x10200 "SGI/PPI set-pending" fmt=hex
+reg GICR_ISACTIVER0 0x10300 "SGI/PPI set-active" fmt=hex
+reg GICR_ICFGR0 0x10C00 "SGI configuration" fmt=hex
+reg GICR_ICFGR1 0x10C04 "PPI configuration" fmt=hex
+reg GICR_IGRPMODR0 0x10D00 "SGI/PPI group modifier" fmt=hex
+end
+
+########################################################################
+# Clocks and silicon version
+########################################################################
+block IMX8M_ANAMIX
+reg DIGPROG 0x800 "Chip silicon version"
+  MINOR 7:0 "Silicon minor revision" fmt=dec
+  MAJOR_LOWER 15:8 "Silicon major revision" fmt=dec
+  MAJOR_UPPER 23:16 "Chip family" 0x82:"i.MX8M Plus" 0x81:"i.MX8M Nano" 0x83:"i.MX8M Mini" 0x86:"i.MX8M Quad"
+end
+
+block IMX8M_CCGR
+reg CCGR%d 0x0 n=96 stride=0x10 "Clock gating register (clock root gate)"
+  SETTING0 1:0 "Domain 0 clock need" 0:"not needed (off)" 1:"needed in RUN" 2:"needed in RUN and WAIT" 3:"needed always"
+  SETTING1 5:4 "Domain 1 clock need" 0:"not needed" 1:"RUN" 2:"RUN and WAIT" 3:"always"
+  SETTING2 9:8 "Domain 2 clock need" 0:"not needed" 1:"RUN" 2:"RUN and WAIT" 3:"always"
+  SETTING3 13:12 "Domain 3 clock need" 0:"not needed" 1:"RUN" 2:"RUN and WAIT" 3:"always"
+end
+
+periph GICD 0x38800000 GICD3 group="Interrupts" "GICv3 distributor"
+periph GICR0 0x38880000 GICR3 group="Interrupts" "GICv3 redistributor of CPU0 (RD and SGI frames)"
+periph ANAMIX 0x30360000 IMX8M_ANAMIX group="Clocks & Power" "Analog mixer (silicon version)"
+periph CCM_CCGR 0x30384000 IMX8M_CCGR group="Clocks & Power" "Clock Control Module clock root gates"
+
+periph UART1 0x30860000 UART group="Serial" req=nz:0x30384490:0x3 "UART 1"
+periph UART2 0x30890000 UART group="Serial" req=nz:0x303844a0:0x3 "UART 2 (debug console on the EVK)"
+periph UART3 0x30880000 UART group="Serial" req=nz:0x303844b0:0x3 "UART 3"
+periph UART4 0x30a60000 UART group="Serial" req=nz:0x303844c0:0x3 "UART 4"
+periph GPIO1 0x30200000 GPIO group="GPIO" req=nz:0x303840b0:0x3 "General Purpose I/O 1"
+periph GPIO2 0x30210000 GPIO group="GPIO" req=nz:0x303840c0:0x3 "General Purpose I/O 2"
+periph GPIO3 0x30220000 GPIO group="GPIO" req=nz:0x303840d0:0x3 "General Purpose I/O 3"
+periph GPIO4 0x30230000 GPIO group="GPIO" req=nz:0x303840e0:0x3 "General Purpose I/O 4"
+periph GPIO5 0x30240000 GPIO group="GPIO" req=nz:0x303840f0:0x3 "General Purpose I/O 5"
+periph WDOG1 0x30280000 WDOG group="Timers" req=nz:0x30384530:0x3 "Watchdog 1"
+periph WDOG2 0x30290000 WDOG group="Timers" req=nz:0x30384540:0x3 "Watchdog 2"
+periph WDOG3 0x302a0000 WDOG group="Timers" req=nz:0x30384550:0x3 "Watchdog 3"
+periph USDHC1 0x30b40000 USDHC group="Storage" req=nz:0x30384510:0x3 "uSDHC 1"
+periph USDHC2 0x30b50000 USDHC group="Storage" req=nz:0x30384520:0x3 "uSDHC 2 (SD card on the EVK)"
+periph USDHC3 0x30b60000 USDHC group="Storage" req=nz:0x303845e0:0x3 "uSDHC 3 (eMMC on the EVK)"
+periph SNVS 0x30370000 SNVS group="Security" req=nz:0x30384470:0x3 "Secure Non-Volatile Storage"

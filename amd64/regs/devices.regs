@@ -1,0 +1,234 @@
+# AMD/Intel 64-bit register database - interrupt controllers, timers, legacy I/O
+
+########################################################################
+# Local APIC (xAPIC MMIO and x2APIC MSR views)
+########################################################################
+block LAPIC
+reg ID 0x020 "Local APIC ID"
+  APIC_ID 31:24 "APIC ID (of the CPU performing the read)" fmt=dec
+reg VERSION 0x030 "Local APIC version"
+  VERSION 7:0 "Version (0x1X = integrated APIC)" fmt=hex
+  MAX_LVT 23:16 "Number of LVT entries - 1" fmt=div
+  EOI_BCAST_SUPPRESSION 24 "Directed EOI supported"
+reg TPR 0x080 "Task priority"
+  SUBCLASS 3:0 "Priority subclass" fmt=dec
+  CLASS 7:4 "Priority class" fmt=dec
+reg APR 0x090 "Arbitration priority"
+reg PPR 0x0A0 "Processor priority"
+  SUBCLASS 3:0 "Priority subclass" fmt=dec
+  CLASS 7:4 "Priority class" fmt=dec
+reg EOI 0x0B0 skip="Write-only end of interrupt register" "End of interrupt"
+reg RRD 0x0C0 skip="Remote read register is only meaningful after a remote read IPI" "Remote read"
+reg LDR 0x0D0 "Logical destination"
+  LOGICAL_ID 31:24 "Logical APIC ID" fmt=hex
+reg DFR 0x0E0 "Destination format"
+  MODEL 31:28 "Destination model" 15:"flat" 0:"cluster"
+reg SVR 0x0F0 "Spurious interrupt vector"
+  VECTOR 7:0 "Spurious vector" fmt=dec
+  APIC_ENABLE 8 "APIC software enable" 0:"disabled" 1:"enabled"
+  FOCUS_DISABLE 9 "Focus processor checking disabled"
+  EOI_BCAST_SUPPRESS 12 "Suppress EOI broadcasts"
+reg ISR%d 0x100 n=8 stride=0x10 "In-service register (vectors 32*n .. 32*n+31)" fmt=hex
+reg TMR%d 0x180 n=8 stride=0x10 "Trigger mode register (1 = level)" fmt=hex
+reg IRR%d 0x200 n=8 stride=0x10 "Interrupt request register (pending)" fmt=hex
+reg ESR 0x280 "Error status (latched at last write)"
+  SEND_CHECKSUM 0 "Send checksum error"
+  RECEIVE_CHECKSUM 1 "Receive checksum error"
+  SEND_ACCEPT 2 "Send accept error"
+  RECEIVE_ACCEPT 3 "Receive accept error"
+  REDIRECTABLE_IPI 4 "Redirectable IPI"
+  SEND_ILLEGAL_VECTOR 5 "Send illegal vector"
+  RECEIVE_ILLEGAL_VECTOR 6 "Received illegal vector"
+  ILLEGAL_REGISTER 7 "Illegal register address"
+reg ICR_LO 0x300 "Interrupt command (low)"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 1:"lowest priority" 2:"SMI" 4:"NMI" 5:"INIT" 6:"start-up"
+  DEST_MODE 11 "Destination mode" 0:"physical" 1:"logical"
+  DELIVERY_STATUS 12 "Delivery status" 0:"idle" 1:"send pending"
+  LEVEL 14 "Level" 0:"de-assert" 1:"assert"
+  TRIGGER 15 "Trigger mode" 0:"edge" 1:"level"
+  SHORTHAND 19:18 "Destination shorthand" 0:"none" 1:"self" 2:"all including self" 3:"all excluding self"
+reg ICR_HI 0x310 "Interrupt command (high)"
+  DESTINATION 31:24 "Destination APIC ID" fmt=dec
+reg LVT_TIMER 0x320 "LVT timer"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_STATUS 12 "Delivery status" 0:"idle" 1:"send pending"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+  MODE 18:17 "Timer mode" 0:"one-shot" 1:"periodic" 2:"TSC-deadline" 3:"reserved"
+reg LVT_LINT0 0x350 "LVT LINT0"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 2:"SMI" 4:"NMI" 5:"INIT" 7:"ExtINT"
+  DELIVERY_STATUS 12 "Delivery status" 0:"idle" 1:"send pending"
+  POLARITY 13 "Input polarity" 0:"active high" 1:"active low"
+  REMOTE_IRR 14 "Remote IRR"
+  TRIGGER 15 "Trigger mode" 0:"edge" 1:"level"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg LVT_LINT1 0x360 "LVT LINT1"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 2:"SMI" 4:"NMI" 5:"INIT" 7:"ExtINT"
+  DELIVERY_STATUS 12 "Delivery status" 0:"idle" 1:"send pending"
+  POLARITY 13 "Input polarity" 0:"active high" 1:"active low"
+  REMOTE_IRR 14 "Remote IRR"
+  TRIGGER 15 "Trigger mode" 0:"edge" 1:"level"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg LVT_ERROR 0x370 "LVT error"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_STATUS 12 "Delivery status" 0:"idle" 1:"send pending"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg TIMER_ICR 0x380 "Timer initial count" fmt=dec
+reg TIMER_CCR 0x390 "Timer current count (live)" fmt=dec
+reg TIMER_DCR 0x3E0 "Timer divide configuration"
+  DIVIDE 3:0 "Divide value (bits 0,1,3)" 0:"/2" 1:"/4" 2:"/8" 3:"/16" 8:"/32" 9:"/64" 10:"/128" 11:"/1"
+end
+
+block X2APIC
+reg ID 0x802 w32 "x2APIC ID" fmt=dec
+reg VERSION 0x803 w32 "Local APIC version"
+  VERSION 7:0 "Version" fmt=hex
+  MAX_LVT 23:16 "Number of LVT entries - 1" fmt=div
+  EOI_BCAST_SUPPRESSION 24 "Directed EOI supported"
+reg TPR 0x808 w32 "Task priority"
+  SUBCLASS 3:0 "Priority subclass" fmt=dec
+  CLASS 7:4 "Priority class" fmt=dec
+reg PPR 0x80A w32 "Processor priority"
+  SUBCLASS 3:0 "Priority subclass" fmt=dec
+  CLASS 7:4 "Priority class" fmt=dec
+reg EOI 0x80B skip="Write-only, reading raises #GP" "End of interrupt"
+reg LDR 0x80D w32 "Logical destination"
+  LOGICAL_ID 15:0 "Logical ID" fmt=hex
+  CLUSTER_ID 31:16 "Cluster ID" fmt=dec
+reg SVR 0x80F w32 "Spurious interrupt vector"
+  VECTOR 7:0 "Spurious vector" fmt=dec
+  APIC_ENABLE 8 "APIC software enable" 0:"disabled" 1:"enabled"
+  EOI_BCAST_SUPPRESS 12 "Suppress EOI broadcasts"
+reg ISR%d 0x810 n=8 stride=1 w32 "In-service register (vectors 32*n .. 32*n+31)" fmt=hex
+reg TMR%d 0x818 n=8 stride=1 w32 "Trigger mode register (1 = level)" fmt=hex
+reg IRR%d 0x820 n=8 stride=1 w32 "Interrupt request register (pending)" fmt=hex
+reg ESR 0x828 w32 "Error status"
+  SEND_ILLEGAL_VECTOR 5 "Send illegal vector"
+  RECEIVE_ILLEGAL_VECTOR 6 "Received illegal vector"
+  ILLEGAL_REGISTER 7 "Illegal register address"
+reg ICR 0x830 "Interrupt command"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 1:"lowest priority" 2:"SMI" 4:"NMI" 5:"INIT" 6:"start-up"
+  DEST_MODE 11 "Destination mode" 0:"physical" 1:"logical"
+  LEVEL 14 "Level" 0:"de-assert" 1:"assert"
+  TRIGGER 15 "Trigger mode" 0:"edge" 1:"level"
+  SHORTHAND 19:18 "Destination shorthand" 0:"none" 1:"self" 2:"all including self" 3:"all excluding self"
+  DESTINATION 63:32 "Destination x2APIC ID" fmt=dec
+reg LVT_TIMER 0x832 w32 "LVT timer"
+  VECTOR 7:0 "Vector" fmt=dec
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+  MODE 18:17 "Timer mode" 0:"one-shot" 1:"periodic" 2:"TSC-deadline" 3:"reserved"
+reg LVT_LINT0 0x835 w32 "LVT LINT0"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 2:"SMI" 4:"NMI" 5:"INIT" 7:"ExtINT"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg LVT_LINT1 0x836 w32 "LVT LINT1"
+  VECTOR 7:0 "Vector" fmt=dec
+  DELIVERY_MODE 10:8 "Delivery mode" 0:"fixed" 2:"SMI" 4:"NMI" 5:"INIT" 7:"ExtINT"
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg LVT_ERROR 0x837 w32 "LVT error"
+  VECTOR 7:0 "Vector" fmt=dec
+  MASK 16 "Masked" 0:"not masked" 1:"masked"
+reg TIMER_ICR 0x838 w32 "Timer initial count" fmt=dec
+reg TIMER_CCR 0x839 w32 "Timer current count (live)" fmt=dec
+reg TIMER_DCR 0x83E w32 "Timer divide configuration"
+  DIVIDE 3:0 "Divide value (bits 0,1,3)" 0:"/2" 1:"/4" 2:"/8" 3:"/16" 8:"/32" 9:"/64" 10:"/128" 11:"/1"
+end
+
+########################################################################
+# HPET - High Precision Event Timer
+########################################################################
+block HPET
+reg GCAP_ID 0x000 w64 "General capabilities and ID"
+  REV_ID 7:0 "Revision" fmt=dec
+  NUM_TIM_CAP 12:8 "Number of timers - 1" fmt=div
+  COUNT_SIZE_CAP 13 "Main counter size" 0:"32-bit" 1:"64-bit"
+  LEG_RT_CAP 15 "Legacy replacement route capable"
+  VENDOR_ID 31:16 "Vendor ID (PCI)" fmt=hex
+  COUNTER_CLK_PERIOD 63:32 "Main counter tick period (femtoseconds)" fmt=dec
+reg GEN_CONF 0x010 w64 "General configuration"
+  ENABLE_CNF 0 "Main counter enable" 0:"halted" 1:"running"
+  LEG_RT_CNF 1 "Legacy replacement routing" 0:"disabled" 1:"enabled"
+reg GEN_INT_STATUS 0x020 w64 "General interrupt status" fmt=hex
+reg MAIN_COUNTER 0x0F0 w64 "Main counter (live)" fmt=dec
+reg T%d_CONF 0x100 n=3 stride=0x20 w64 "Timer configuration and capabilities"
+  INT_TYPE 1 "Interrupt type" 0:"edge" 1:"level"
+  INT_ENB 2 "Interrupt enable" 0:"disabled" 1:"enabled"
+  TYPE 3 "Timer type" 0:"one-shot" 1:"periodic"
+  PER_INT_CAP 4 "Periodic capable"
+  SIZE_CAP 5 "Timer size" 0:"32-bit" 1:"64-bit"
+  VAL_SET 6 "Accumulator write enable"
+  MODE_32 8 "Force 32-bit mode"
+  INT_ROUTE 13:9 "I/O APIC routing" fmt=dec
+  FSB_EN 14 "FSB (MSI) delivery enable"
+  FSB_INT_DEL_CAP 15 "FSB delivery capable"
+  INT_ROUTE_CAP 63:32 "Allowed I/O APIC routes (bitmap)" fmt=hex
+reg T%d_COMPARATOR 0x108 n=3 stride=0x20 w64 "Timer comparator value" fmt=dec
+end
+
+########################################################################
+# I/O APIC (indirect register access)
+########################################################################
+block IOAPIC
+reg IOREGSEL 0x00 "Register select (index for IOWIN)"
+  INDEX 7:0 "Selected register" fmt=hex
+reg IOWIN 0x10 skip="Returns the register selected by IOREGSEL; selecting one requires a write that races with the IOAPIC driver" "Register window"
+reg EOI 0x40 skip="Write-only EOI register" "End of interrupt"
+end
+
+
+########################################################################
+# Legacy PC platform I/O
+########################################################################
+block PIC8259
+reg OCW3_STATUS 0x00 w8 skip="Returns IRR or ISR depending on the last OCW3 written by the driver" "Command / status"
+reg IMR 0x01 w8 "Interrupt mask register"
+  IRQ%d 0 "IRQ mask" x=8 0:"enabled" 1:"masked"
+end
+
+block SYSCTRL
+reg PORT_A 0x92 w8 "System control port A"
+  FAST_RESET 0 "Fast reset"
+  A20 1 "A20 gate" 0:"disabled" 1:"enabled"
+reg PORT_B 0x61 w8 "System control port B (NMI status and control)"
+  TIMER2_GATE 0 "PIT timer 2 gate"
+  SPEAKER_DATA 1 "Speaker data enable"
+  PARITY_CHECK_DISABLE 2 "Disable memory parity NMI"
+  CHANNEL_CHECK_DISABLE 3 "Disable I/O channel check NMI"
+  REFRESH 4 "Refresh request (toggles, live)"
+  TIMER2_OUT 5 "PIT timer 2 output"
+  CHANNEL_CHECK 6 "I/O channel check NMI source"
+  PARITY_ERROR 7 "Memory parity NMI source"
+reg PS2_STATUS 0x64 w8 "i8042 keyboard controller status (0xFF if absent)"
+  OBF 0 "Output buffer full"
+  IBF 1 "Input buffer full"
+  SYS 2 "System flag (POST passed)"
+  CMD 3 "Last write was a command"
+  INH 4 "Keyboard inhibited"
+  AUX_OBF 5 "Auxiliary output buffer full"
+  TIMEOUT 6 "Timeout error"
+  PARITY 7 "Parity error"
+reg PS2_DATA 0x60 w8 skip="Reading consumes a byte from the keyboard controller output buffer" "i8042 data"
+reg CMOS_INDEX 0x70 w8 skip="CMOS/RTC registers require writing an index (also controls NMI masking)" "CMOS index / NMI mask"
+reg CMOS_DATA 0x71 w8 skip="Returns the register selected by a write to port 0x70; some registers clear on read" "CMOS data"
+reg PIT_CH0 0x40 w8 skip="Reading the PIT counter requires a latch command and alternates LSB/MSB state" "PIT channel 0 counter"
+reg PCI_CONFIG_ADDRESS 0xCF8 w32 "PCI configuration address (last value written by the PCI driver)"
+  REGISTER 7:2 "Register (dword)" fmt=hex
+  FUNCTION 10:8 "Function" fmt=dec
+  DEVICE 15:11 "Device" fmt=dec
+  BUS 23:16 "Bus" fmt=dec
+  ENABLE 31 "Configuration access enable"
+reg PCI_CONFIG_DATA 0xCFC w32 skip="Returns the configuration register selected through CONFIG_ADDRESS, which requires a write racing with the PCI driver" "PCI configuration data"
+end
+
+periph LAPIC 0xFEE00000 LAPIC group="Interrupts" percpu need=apic req=msr:0x1B:0xFFFFFC00:0xFEE00800 "Local APIC (xAPIC memory mapped view), read only when enabled in xAPIC mode at the default base"
+periph X2APIC 0 X2APIC group="Interrupts" space=msr percpu need=apic,x2apic req=msr:0x1B:0xC00:0xC00 "Local APIC (x2APIC MSR view), read only when x2APIC mode is enabled"
+periph IOAPIC0 0xFEC00000 IOAPIC group="Interrupts" "I/O APIC 0 (registers are indirect and therefore not read)"
+periph PIC_MASTER 0x20 PIC8259 group="Interrupts" space=io "Legacy 8259 PIC (master), 0xFF when absent"
+periph PIC_SLAVE 0xA0 PIC8259 group="Interrupts" space=io "Legacy 8259 PIC (slave), 0xFF when absent"
+periph HPET 0xFED00000 HPET group="Timers" req=probe:0xFED00000:0xFFFF0000 "High Precision Event Timer at the default base, read only if present"
+periph COM1 0x3F8 UART16550 group="Serial" space=io "16550 compatible serial port COM1"
+periph COM2 0x2F8 UART16550 group="Serial" space=io "16550 compatible serial port COM2 (0xFF when absent)"
+periph LEGACY 0 SYSCTRL group="System" space=io "PC/AT legacy system control ports"

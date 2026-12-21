@@ -1,0 +1,104 @@
+# SiFive FU540 register database (GOARCH=riscv64, tags sifive_u or fu540)
+
+block CLINT
+reg MSIP%d 0x0000 n=5 "Machine software interrupt pending (hart n)"
+  MSIP 0 "Software interrupt pending"
+reg MTIMECMP%d 0x4000 n=5 stride=8 w64 "Machine timer compare (hart n)" fmt=dec
+reg MTIME 0xBFF8 w64 "Machine timer (live, RTCCLK)" fmt=dec
+end
+
+block PLIC
+reg PRIORITY%d 0x000004 n=53 start=1 "Interrupt source priority (0 = never)" fmt=dec
+reg PENDING%d 0x001000 n=2 "Interrupt pending bits (sources 32n..32n+31)" fmt=hex
+reg ENABLE_C0_%d 0x002000 n=2 "Enable bits, context 0 (hart 0 M-mode)" fmt=hex
+reg ENABLE_C1_%d 0x002080 n=2 "Enable bits, context 1 (hart 1 M-mode)" fmt=hex
+reg THRESHOLD_C0 0x200000 "Priority threshold, context 0" fmt=dec
+reg CLAIM_C0 0x200004 skip="Reading claims (acknowledges) the highest priority pending interrupt" "Claim/complete, context 0"
+reg THRESHOLD_C1 0x201000 "Priority threshold, context 1" fmt=dec
+reg CLAIM_C1 0x201004 skip="Reading claims (acknowledges) the highest priority pending interrupt" "Claim/complete, context 1"
+end
+
+block SIFIVE_UART
+reg TXDATA 0x00 "Transmit data (read returns the FIFO full flag)"
+  FULL 31 "Transmit FIFO full" 0:"not full" 1:"full"
+reg RXDATA 0x04 skip="Reading dequeues a character from the receive FIFO" "Receive data"
+reg TXCTRL 0x08 "Transmit control"
+  TXEN 0 "Transmit enable" 0:"disabled" 1:"enabled"
+  NSTOP 1 "Stop bits" 0:"1" 1:"2"
+  TXCNT 18:16 "Transmit watermark level" fmt=dec
+reg RXCTRL 0x0C "Receive control"
+  RXEN 0 "Receive enable" 0:"disabled" 1:"enabled"
+  RXCNT 18:16 "Receive watermark level" fmt=dec
+reg IE 0x10 "Interrupt enable"
+  TXWM 0 "Transmit watermark interrupt"
+  RXWM 1 "Receive watermark interrupt"
+reg IP 0x14 "Interrupt pending"
+  TXWM 0 "Transmit watermark pending"
+  RXWM 1 "Receive watermark pending"
+reg DIV 0x18 "Baud rate divisor (baud = tlclk / (DIV + 1))"
+  DIV 15:0 "Divisor" fmt=dec
+end
+
+block FU540_PRCI
+reg HFXOSCCFG 0x00 "Crystal oscillator configuration"
+  EN 30 "Oscillator enable"
+  RDY 31 "Oscillator ready" 0:"not ready" 1:"ready"
+reg COREPLLCFG0 0x04 "Core PLL configuration"
+  DIVR 5:0 "Reference divider (R + 1)" fmt=div
+  DIVF 14:6 "Feedback divider (2 x (F + 1))" fmt=dec
+  DIVQ 17:15 "Output divider (2^Q)" fmt=dec
+  RANGE 20:18 "PLL filter range" fmt=dec
+  BYPASS 24 "PLL bypass" 0:"PLL output" 1:"bypassed"
+  FSE 25 "Internal feedback"
+  LOCK 31 "PLL locked" 0:"not locked" 1:"locked"
+reg DDRPLLCFG0 0x0C "DDR PLL configuration"
+  DIVR 5:0 "Reference divider (R + 1)" fmt=div
+  DIVF 14:6 "Feedback divider" fmt=dec
+  DIVQ 17:15 "Output divider (2^Q)" fmt=dec
+  BYPASS 24 "PLL bypass"
+  LOCK 31 "PLL locked" 0:"not locked" 1:"locked"
+reg DDRPLLCFG1 0x10 "DDR PLL output gate"
+  CKE 31 "Clock enable"
+reg GEMGXLPLLCFG0 0x1C "Ethernet PLL configuration"
+  DIVR 5:0 "Reference divider (R + 1)" fmt=div
+  DIVF 14:6 "Feedback divider" fmt=dec
+  DIVQ 17:15 "Output divider (2^Q)" fmt=dec
+  BYPASS 24 "PLL bypass"
+  LOCK 31 "PLL locked" 0:"not locked" 1:"locked"
+reg GEMGXLPLLCFG1 0x20 "Ethernet PLL output gate"
+  CKE 31 "Clock enable"
+reg CORECLKSEL 0x24 "Core clock source"
+  SEL 0 "Core clock" 0:"core PLL" 1:"hfclk (33.33 MHz)"
+reg DEVICESRESETREG 0x28 "Device reset (active low)"
+  DDR_CTRL_RST_N 0 "DDR controller out of reset"
+  DDR_AXI_RST_N 1 "DDR AXI out of reset"
+  DDR_AHB_RST_N 2 "DDR AHB out of reset"
+  DDR_PHY_RST_N 3 "DDR PHY out of reset"
+  GEMGXL_RST_N 5 "Ethernet out of reset"
+reg CLKMUXSTATUSREG 0x2C "Clock mux status" fmt=hex
+end
+
+block SIFIVE_GPIO
+reg INPUT_VAL 0x00 "Pin value" fmt=hex
+reg INPUT_EN 0x04 "Input enable" fmt=hex
+reg OUTPUT_EN 0x08 "Output enable" fmt=hex
+reg OUTPUT_VAL 0x0C "Output value" fmt=hex
+reg PUE 0x10 "Internal pull-up enable" fmt=hex
+reg DS 0x14 "Drive strength" fmt=hex
+reg RISE_IE 0x18 "Rise interrupt enable" fmt=hex
+reg RISE_IP 0x1C "Rise interrupt pending" fmt=hex
+reg FALL_IE 0x20 "Fall interrupt enable" fmt=hex
+reg FALL_IP 0x24 "Fall interrupt pending" fmt=hex
+reg HIGH_IE 0x28 "High interrupt enable" fmt=hex
+reg HIGH_IP 0x2C "High interrupt pending" fmt=hex
+reg LOW_IE 0x30 "Low interrupt enable" fmt=hex
+reg LOW_IP 0x34 "Low interrupt pending" fmt=hex
+reg OUT_XOR 0x40 "Output XOR (invert)" fmt=hex
+end
+
+periph CLINT 0x02000000 CLINT group="Timers" "Core Local Interruptor (software interrupts and machine timer)"
+periph PLIC 0x0C000000 PLIC group="Interrupts" "Platform-Level Interrupt Controller"
+periph PRCI 0x10000000 FU540_PRCI group="Clocks & Power" "Power Reset Clocking Interrupt (PLLs)"
+periph UART0 0x10010000 SIFIVE_UART group="Serial" "SiFive UART 0 (console)"
+periph UART1 0x10011000 SIFIVE_UART group="Serial" "SiFive UART 1"
+periph GPIO 0x10060000 SIFIVE_GPIO group="GPIO" "SiFive GPIO"

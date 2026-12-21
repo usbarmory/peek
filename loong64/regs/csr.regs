@@ -1,0 +1,206 @@
+# LoongArch LA64 register database (any GOARCH=loong64 target)
+#
+# CSRs are read with csrrd at PLV0 (TamaGo privilege), CPUCFG words with the
+# cpucfg instruction (always available) and IOCSR registers with iocsrrd
+# (only when CPUCFG1.IOCSR is set).
+
+block LACSR
+reg CRMD cp w64 "Current mode information"
+  PLV 1:0 "Privilege level" 0:"PLV0 (kernel)" 3:"PLV3 (user)"
+  IE 2 "Global interrupt enable" 0:"disabled" 1:"enabled"
+  DA 3 "Direct address translation" 0:"off" 1:"on"
+  PG 4 "Mapped address translation (paging)" 0:"off" 1:"on"
+  DATF 6:5 "Direct access memory type (fetch)" 0:"strongly-ordered uncached" 1:"coherent cached" 2:"weakly-ordered uncached"
+  DATM 8:7 "Direct access memory type (load/store)" 0:"strongly-ordered uncached" 1:"coherent cached" 2:"weakly-ordered uncached"
+  WE 9 "Instruction/data watchpoints enable"
+reg PRMD cp w64 "Pre-exception mode information"
+  PPLV 1:0 "Previous privilege level" fmt=dec
+  PIE 2 "Previous interrupt enable"
+  PWE 3 "Previous watchpoint enable"
+reg EUEN cp w64 "Extended component unit enable"
+  FPE 0 "Floating point enable" 0:"disabled" 1:"enabled"
+  SXE 1 "128-bit SIMD (LSX) enable" 0:"disabled" 1:"enabled"
+  ASXE 2 "256-bit SIMD (LASX) enable" 0:"disabled" 1:"enabled"
+  BTE 3 "Binary translation enable"
+reg MISC cp w64 "Miscellaneous control"
+  VA32L1 1 "32-bit address mode at PLV1"
+  VA32L2 2 "32-bit address mode at PLV2"
+  VA32L3 3 "32-bit address mode at PLV3"
+  DRDTL1 5 "Disable RDTIME at PLV1"
+  DRDTL2 6 "Disable RDTIME at PLV2"
+  DRDTL3 7 "Disable RDTIME at PLV3"
+  RPCNTL1 9 "PLV1 performance counter access"
+  RPCNTL2 10 "PLV2 performance counter access"
+  RPCNTL3 11 "PLV3 performance counter access"
+  ALCL0 12 "Alignment check PLV0"
+  ALCL1 13 "Alignment check PLV1"
+  ALCL2 14 "Alignment check PLV2"
+  ALCL3 15 "Alignment check PLV3"
+  DWPL0 16 "Disable watchpoint PLV0"
+  DWPL1 17 "Disable watchpoint PLV1"
+  DWPL2 18 "Disable watchpoint PLV2"
+reg ECFG cp w64 "Exception configuration"
+  LIE 12:0 "Local interrupt enables (SWI0-1, HWI0-7, PMI, TI, IPI)" fmt=hex
+  VS 18:16 "Vector entry spacing" fmt=dec
+reg ESTAT cp w64 "Exception status"
+  IS 12:0 "Pending interrupts (SWI0-1, HWI0-7, PMI, TI, IPI)" fmt=hex
+  MSGINT 14 "Message interrupt pending"
+  ECODE 21:16 "Exception code (last)" 0:"interrupt" 1:"PIL" 2:"PIS" 3:"PIF" 4:"PME" 5:"PNR" 6:"PNX" 7:"PPI" 8:"ADE (address error)" 9:"ALE (alignment)" 10:"BCE" 11:"SYSCALL" 12:"BRK" 13:"INE (instruction not exist)" 14:"IPE (privilege)" 15:"FPD (FP disabled)" 16:"SXD" 17:"ASXD" 18:"FPE" 19:"WPE (watchpoint)" 20:"BTD" 21:"BTE" 22:"GSPR" 23:"HVC" 24:"GCC"
+  ESUBCODE 30:22 "Exception subcode" fmt=dec
+reg ERA cp w64 "Exception return address" fmt=hex
+reg BADV cp w64 "Bad virtual address" fmt=hex
+reg BADI cp w64 "Bad instruction" fmt=hex
+reg EENTRY cp w64 "Exception entry base address" fmt=hex
+reg CPUID cp w64 "Processor core number"
+  COREID 8:0 "Core ID" fmt=dec
+reg PRCFG1 cp w64 "Privileged resource configuration 1"
+  SAVE_NUM 3:0 "Number of SAVE registers" fmt=dec
+  TIMER_BITS 11:4 "Timer bits - 1" fmt=div
+  VSMAX 14:12 "Maximum exception vector spacing" fmt=dec
+reg PRCFG2 cp w64 "Privileged resource configuration 2 (supported page sizes bitmap)" fmt=hex
+reg PRCFG3 cp w64 "Privileged resource configuration 3"
+  TLBTYPE 3:0 "TLB type" 0:"none" 1:"MTLB" 2:"STLB + MTLB"
+  MTLB_ENTRIES 11:4 "MTLB entries - 1" fmt=div
+  STLB_WAYS 19:12 "STLB ways - 1" fmt=div
+  STLB_SETS 25:20 "STLB sets (log2)" fmt=dec
+reg ASID cp w64 "Address space identifier"
+  ASID 9:0 "Current ASID" fmt=dec
+  ASIDBITS 23:16 "ASID width" fmt=dec
+reg PGDL cp w64 "Page table base (lower half address space)" fmt=hex
+reg PGDH cp w64 "Page table base (upper half address space)" fmt=hex
+reg PWCL cp w64 "Page walk controller (lower)" fmt=hex
+reg PWCH cp w64 "Page walk controller (higher)" fmt=hex
+reg STLBPS cp w64 "STLB page size"
+  PS 5:0 "Page size (log2)" fmt=dec
+reg TLBRENTRY cp w64 "TLB refill exception entry" fmt=hex
+reg TID cp w64 "Timer ID" fmt=dec
+reg TCFG cp w64 "Timer configuration"
+  EN 0 "Timer enable" 0:"disabled" 1:"enabled"
+  PERIODIC 1 "Periodic mode" 0:"one-shot" 1:"periodic"
+  INITVAL 47:2 "Initial value / 4" fmt=dec
+reg TVAL cp w64 "Timer value (live, counts down)" fmt=dec
+reg CNTC cp w64 "Stable counter compensation" fmt=hex
+reg TICLR cp skip="Write-only timer interrupt clear" "Timer interrupt clear"
+reg LLBCTL cp w64 "LLBit control"
+  ROLLB 0 "LLBit value"
+  KLO 2 "Keep LLBit on ERTN"
+reg DMW%d cp w64 n=4 "Direct mapping configuration window"
+  PLV0 0 "Usable at PLV0"
+  PLV3 3 "Usable at PLV3"
+  MAT 5:4 "Memory type" 0:"strongly-ordered uncached" 1:"coherent cached" 2:"weakly-ordered uncached"
+  VSEG 63:60 "Virtual address segment [63:60]" fmt=hex
+reg STABLE_COUNTER cp w64 "Stable counter (RDTIME.D, live)" fmt=dec
+end
+
+block CPUCFG
+reg CPUCFG0 cp w32 "Processor identity (PRID)"
+  REVISION 7:0 "Revision" fmt=hex
+  SERIES 15:8 "Series" 0x11:"3A5000/3C5000" 0x14:"3A6000" fmt=hex
+  COMPANY 23:16 "Company" 0x14:"Loongson"
+reg CPUCFG1 cp w32 "Architecture features"
+  ARCH 1:0 "Architecture" 0:"LA32 reduced" 1:"LA32" 2:"LA64"
+  PGMMU 2 "Page-based MMU"
+  IOCSR 3 "IOCSR instructions" 0:"not supported" 1:"supported"
+  PALEN 11:4 "Physical address bits - 1" fmt=div
+  VALEN 19:12 "Virtual address bits - 1" fmt=div
+  UAL 20 "Unaligned access"
+  RI 21 "Read inhibit page attribute"
+  EP 22 "Execution protection page attribute"
+  RPLV 23 "RPLV page attribute"
+  HP 24 "Huge pages"
+  CRC 25 "CRC instructions"
+  MSG_INT 26 "External message interrupts"
+reg CPUCFG2 cp w32 "Feature set"
+  FP 0 "Floating point"
+  FP_SP 1 "Single precision"
+  FP_DP 2 "Double precision"
+  FP_VER 5:3 "FP version" fmt=dec
+  LSX 6 "128-bit SIMD (LSX)"
+  LASX 7 "256-bit SIMD (LASX)"
+  COMPLEX 8 "Complex vector instructions"
+  CRYPTO 9 "Crypto vector instructions"
+  LVZ 10 "Virtualization (LVZ)"
+  LVZ_VER 13:11 "Virtualization version" fmt=dec
+  LLFTP 14 "Constant frequency counter and timer"
+  LLFTP_VER 17:15 "Counter/timer version" fmt=dec
+  LBT_X86 18 "x86 binary translation"
+  LBT_ARM 19 "ARM binary translation"
+  LBT_MIPS 20 "MIPS binary translation"
+  LSPW 21 "Software page table walk"
+  LAM 22 "Atomic memory access (AM*)"
+reg CPUCFG3 cp w32 "Memory subsystem features"
+  CCDMA 0 "Hardware cache coherent DMA"
+  SFB 1 "Store fill buffer"
+  UCACC 2 "Uncached accelerate"
+  LLEXC 3 "LL instruction exclusive"
+  SCDLY 4 "SC delay"
+  LLDBAR 5 "LL automatic barrier"
+  ITLBHMC 6 "ITLB hit maintenance consistency"
+  ICHMC 7 "I-cache hit maintenance consistency"
+  SPW_LVL 10:8 "Software page walk levels" fmt=dec
+  SPW_HP_HF 11 "Software page walk huge page half"
+  RVA 12 "Virtual address range reduction"
+  RVAMAXM1 16:13 "Max reduced VA bits - 1" fmt=dec
+reg CPUCFG4 cp w32 "Constant frequency counter crystal frequency (Hz)" fmt=dec
+reg CPUCFG5 cp w32 "Constant frequency counter multiplier/divider"
+  CC_MUL 15:0 "Multiplier" fmt=dec
+  CC_DIV 31:16 "Divider" fmt=dec
+reg CPUCFG6 cp w32 "Performance monitor"
+  PMP 0 "Performance monitor present"
+  PMVER 3:1 "Version" fmt=dec
+  PMNUM 7:4 "Counters - 1" fmt=div
+  PMBITS 13:8 "Counter bits - 1" fmt=div
+  UPM 14 "User mode access"
+reg CPUCFG16 cp w32 "Cache levels"
+  L1_IU_PRESENT 0 "L1 I/unified cache"
+  L1_IU_UNIFY 1 "L1 unified"
+  L1_D_PRESENT 2 "L1 D cache"
+  L2_IU_PRESENT 3 "L2 I/unified cache"
+  L2_IU_UNIFY 4 "L2 unified"
+  L2_IU_PRIVATE 5 "L2 private"
+  L2_IU_INCLUSIVE 6 "L2 inclusive"
+  L3_IU_PRESENT 10 "L3 I/unified cache"
+  L3_IU_UNIFY 11 "L3 unified"
+  L3_IU_PRIVATE 12 "L3 private"
+  L3_IU_INCLUSIVE 13 "L3 inclusive"
+reg CPUCFG17 cp w32 "L1 I/unified cache parameters"
+  WAYS 15:0 "Ways - 1" fmt=div
+  INDEX_LOG2 23:16 "Sets (log2)" fmt=dec
+  LINESIZE_LOG2 30:24 "Line size (log2 bytes)" fmt=dec
+reg CPUCFG18 cp w32 "L1 D cache parameters"
+  WAYS 15:0 "Ways - 1" fmt=div
+  INDEX_LOG2 23:16 "Sets (log2)" fmt=dec
+  LINESIZE_LOG2 30:24 "Line size (log2 bytes)" fmt=dec
+reg CPUCFG19 cp w32 "L2 cache parameters"
+  WAYS 15:0 "Ways - 1" fmt=div
+  INDEX_LOG2 23:16 "Sets (log2)" fmt=dec
+  LINESIZE_LOG2 30:24 "Line size (log2 bytes)" fmt=dec
+reg CPUCFG20 cp w32 "L3 cache parameters"
+  WAYS 15:0 "Ways - 1" fmt=div
+  INDEX_LOG2 23:16 "Sets (log2)" fmt=dec
+  LINESIZE_LOG2 30:24 "Line size (log2 bytes)" fmt=dec
+end
+
+block IOCSR
+reg FEATURES 0x008 w32 "IOCSR features"
+  TEMP 0 "Temperature sensor"
+  NODECNT 1 "Node counter"
+  MSI 2 "MSI"
+  EXTIOI 3 "Extended I/O interrupts"
+  CSRIPI 4 "IPI via IOCSR"
+  FREQCSR 5 "Frequency control"
+  FREQSCALE 6 "Frequency scaling"
+  DVFSV1 7 "DVFS v1"
+  GMOD 9 "Guest mode"
+  VM 11 "Virtual machine"
+reg VENDOR 0x010 w64 "Vendor name" fmt=ascii
+reg CPUNAME 0x020 w64 "CPU name" fmt=ascii
+reg EXTIOI_EN%d 0x1600 n=8 w32 "Extended I/O interrupt enable (bit per vector)" fmt=hex
+reg EXTIOI_ISR%d 0x1800 n=8 w32 "Extended I/O interrupt status (bit per vector)" fmt=hex
+reg IPI_STATUS 0x1000 w32 "IPI status (this core)" fmt=hex
+reg IPI_EN 0x1004 w32 "IPI enable (this core)" fmt=hex
+end
+
+periph CPU 0 LACSR group="CPU" percpu "LoongArch control and status registers"
+periph CPUCFG 0 CPUCFG group="CPU" percpu "CPU configuration words (CPUCFG instruction)"
+periph IOCSR 0 IOCSR group="System" space=io percpu need=iocsr "IOCSR space (iocsrrd), read when CPUCFG1.IOCSR is set"

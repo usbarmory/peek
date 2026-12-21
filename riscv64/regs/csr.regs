@@ -1,0 +1,169 @@
+# RISC-V RV64 CSR database (any GOARCH=riscv64 target)
+#
+# TamaGo RISC-V unikernels run in machine mode. Accessing an unimplemented
+# CSR raises an illegal instruction exception, therefore only CSRs mandatory
+# in the privileged specification are always read and optional ones are
+# gated on misa (S-mode, F/D, V) and on mstatus state (FS/VS not Off).
+
+block RVM
+reg mvendorid cp w64 "Vendor ID (JEDEC)"
+  OFFSET 6:0 "JEDEC offset" fmt=hex
+  BANK 31:7 "JEDEC bank (number of continuation codes)" fmt=dec
+reg marchid cp w64 "Architecture ID (0 = not implemented)" fmt=hex
+reg mimpid cp w64 "Implementation ID" fmt=hex
+reg mhartid cp w64 "Hardware thread ID (of the hart performing the read)" fmt=dec
+reg misa cp w64 "ISA and extensions"
+  A 0 "Atomic"
+  B 1 "Bit manipulation"
+  C 2 "Compressed"
+  D 3 "Double-precision FP"
+  E 4 "RV32E/RV64E base"
+  F 5 "Single-precision FP"
+  G 6 "reserved"
+  H 7 "Hypervisor"
+  I 8 "Base integer ISA"
+  J 9 "reserved"
+  K 10 "reserved"
+  L 11 "reserved"
+  M 12 "Integer multiply/divide"
+  N 13 "User-level interrupts"
+  O 14 "reserved"
+  P 15 "Packed SIMD"
+  Q 16 "Quad-precision FP"
+  R 17 "reserved"
+  S 18 "Supervisor mode"
+  T 19 "reserved"
+  U 20 "User mode"
+  V 21 "Vector"
+  W 22 "reserved"
+  X 23 "Non-standard extensions"
+  Y 24 "reserved"
+  Z 25 "reserved"
+  MXL 63:62 "Native base integer ISA" 1:"RV32" 2:"RV64" 3:"RV128"
+reg mstatus cp w64 "Machine status"
+  SIE 1 "Supervisor interrupt enable"
+  MIE 3 "Machine interrupt enable" 0:"disabled" 1:"enabled"
+  SPIE 5 "Supervisor previous interrupt enable"
+  UBE 6 "User big endian"
+  MPIE 7 "Machine previous interrupt enable"
+  SPP 8 "Supervisor previous privilege" 0:"U" 1:"S"
+  VS 10:9 "Vector state" 0:"off" 1:"initial" 2:"clean" 3:"dirty"
+  MPP 12:11 "Machine previous privilege" 0:"U" 1:"S" 3:"M"
+  FS 14:13 "Floating point state" 0:"off" 1:"initial" 2:"clean" 3:"dirty"
+  XS 16:15 "Extension state" 0:"off" 1:"initial" 2:"clean" 3:"dirty"
+  MPRV 17 "Modify privilege"
+  SUM 18 "Supervisor user memory access"
+  MXR 19 "Make executable readable"
+  TVM 20 "Trap virtual memory"
+  TW 21 "Timeout wait (trap WFI)"
+  TSR 22 "Trap SRET"
+  UXL 33:32 "U-mode XLEN" 1:"32" 2:"64"
+  SXL 35:34 "S-mode XLEN" 1:"32" 2:"64"
+  SBE 36 "Supervisor big endian"
+  MBE 37 "Machine big endian"
+  SD 63 "State dirty summary"
+reg mie cp w64 "Machine interrupt enable"
+  SSIE 1 "Supervisor software interrupt"
+  MSIE 3 "Machine software interrupt" 0:"disabled" 1:"enabled"
+  STIE 5 "Supervisor timer interrupt"
+  MTIE 7 "Machine timer interrupt" 0:"disabled" 1:"enabled"
+  SEIE 9 "Supervisor external interrupt"
+  MEIE 11 "Machine external interrupt" 0:"disabled" 1:"enabled"
+reg mip cp w64 "Machine interrupt pending"
+  SSIP 1 "Supervisor software interrupt pending"
+  MSIP 3 "Machine software interrupt pending"
+  STIP 5 "Supervisor timer interrupt pending"
+  MTIP 7 "Machine timer interrupt pending"
+  SEIP 9 "Supervisor external interrupt pending"
+  MEIP 11 "Machine external interrupt pending"
+reg mtvec cp w64 "Machine trap vector"
+  MODE 1:0 "Mode" 0:"direct" 1:"vectored"
+  BASE 63:2 "Vector base address / 4" fmt=hex
+reg mscratch cp w64 "Machine scratch (TamaGo trap handler state)" fmt=hex
+reg mepc cp w64 "Machine exception PC (last trap)" fmt=hex
+reg mcause cp w64 "Machine trap cause (last trap)"
+  CODE 62:0 "Exception code" fmt=dec
+  INTERRUPT 63 "Trap type" 0:"exception" 1:"interrupt"
+reg mtval cp w64 "Machine trap value (last trap)" fmt=hex
+reg mcycle cp w64 "Machine cycle counter (live)" fmt=dec
+reg minstret cp w64 "Machine instructions retired (live)" fmt=dec
+reg mhpmcounter3 cp w64 "Hardware performance counter 3 (zero if not implemented)" fmt=dec
+reg mhpmcounter4 cp w64 "Hardware performance counter 4 (zero if not implemented)" fmt=dec
+reg pmpcfg0 cp w64 "PMP configuration, entries 0-7"
+  R%d 0 "Read permission" x=8 xstride=8
+  W%d 1 "Write permission" x=8 xstride=8
+  X%d 2 "Execute permission" x=8 xstride=8
+  A%d 4:3 "Address matching" x=8 xstride=8 0:"OFF" 1:"TOR" 2:"NA4" 3:"NAPOT"
+  L%d 7 "Locked" x=8 xstride=8
+reg pmpcfg2 cp w64 "PMP configuration, entries 8-15"
+  R%d 0 "Read permission" x=8 xstride=8 xstart=8
+  W%d 1 "Write permission" x=8 xstride=8 xstart=8
+  X%d 2 "Execute permission" x=8 xstride=8 xstart=8
+  A%d 4:3 "Address matching" x=8 xstride=8 xstart=8 0:"OFF" 1:"TOR" 2:"NA4" 3:"NAPOT"
+  L%d 7 "Locked" x=8 xstride=8 xstart=8
+reg pmpaddr%d cp w64 n=16 "PMP address (physical address >> 2)" fmt=hex
+reg medeleg cp w64 need=smode "Machine exception delegation (to S-mode)" fmt=hex
+reg mideleg cp w64 need=smode "Machine interrupt delegation (to S-mode)" fmt=hex
+reg mcounteren cp w64 need=umode "Machine counter enable (lower privilege access)"
+  CY 0 "cycle"
+  TM 1 "time"
+  IR 2 "instret"
+end
+
+block RVS
+reg sstatus cp w64 "Supervisor status"
+  SIE 1 "Supervisor interrupt enable"
+  SPIE 5 "Supervisor previous interrupt enable"
+  SPP 8 "Supervisor previous privilege" 0:"U" 1:"S"
+  FS 14:13 "Floating point state" 0:"off" 1:"initial" 2:"clean" 3:"dirty"
+  SUM 18 "Supervisor user memory access"
+  MXR 19 "Make executable readable"
+reg sie cp w64 "Supervisor interrupt enable"
+  SSIE 1 "Software interrupt"
+  STIE 5 "Timer interrupt"
+  SEIE 9 "External interrupt"
+reg sip cp w64 "Supervisor interrupt pending"
+  SSIP 1 "Software interrupt pending"
+  STIP 5 "Timer interrupt pending"
+  SEIP 9 "External interrupt pending"
+reg stvec cp w64 "Supervisor trap vector"
+  MODE 1:0 "Mode" 0:"direct" 1:"vectored"
+  BASE 63:2 "Vector base address / 4" fmt=hex
+reg scounteren cp w64 "Supervisor counter enable" fmt=hex
+reg sscratch cp w64 "Supervisor scratch" fmt=hex
+reg sepc cp w64 "Supervisor exception PC" fmt=hex
+reg scause cp w64 "Supervisor trap cause"
+  CODE 62:0 "Exception code" fmt=dec
+  INTERRUPT 63 "Trap type" 0:"exception" 1:"interrupt"
+reg stval cp w64 "Supervisor trap value" fmt=hex
+reg satp cp w64 "Supervisor address translation and protection"
+  PPN 43:0 "Root page table physical page number" fmt=hex
+  ASID 59:44 "Address space ID" fmt=dec
+  MODE 63:60 "Translation mode" 0:"bare (no translation)" 8:"Sv39" 9:"Sv48" 10:"Sv57"
+end
+
+block RVF
+reg fcsr cp w64 "Floating-point control and status"
+  NX 0 "Inexact (accrued)"
+  UF 1 "Underflow (accrued)"
+  OF 2 "Overflow (accrued)"
+  DZ 3 "Divide by zero (accrued)"
+  NV 4 "Invalid operation (accrued)"
+  FRM 7:5 "Rounding mode" 0:"RNE (nearest, ties to even)" 1:"RTZ (towards zero)" 2:"RDN (down)" 3:"RUP (up)" 4:"RMM (nearest, ties to max)" 7:"dynamic"
+end
+
+block RVV
+reg vlenb cp w64 "Vector register length (bytes)" fmt=dec
+reg vl cp w64 "Vector length" fmt=dec
+reg vtype cp w64 "Vector data type"
+  VLMUL 2:0 "Register group multiplier" 0:"1" 1:"2" 2:"4" 3:"8" 5:"1/8" 6:"1/4" 7:"1/2"
+  VSEW 5:3 "Element width" 0:"8 bits" 1:"16 bits" 2:"32 bits" 3:"64 bits"
+  VTA 6 "Tail agnostic"
+  VMA 7 "Mask agnostic"
+  VILL 63 "Illegal configuration"
+end
+
+periph CPU 0 RVM group="CPU" percpu "Machine mode CSRs"
+periph SUPERVISOR 0 RVS group="CPU" percpu need=smode "Supervisor mode CSRs (present when misa.S)"
+periph FPU 0 RVF group="CPU" percpu need=fp req=nz:cp:mstatus:0x6000 "Floating point CSR, read when misa.F/D and mstatus.FS is not Off"
+periph VECTOR 0 RVV group="CPU" percpu need=vector req=nz:cp:mstatus:0x600 "Vector CSRs, read when misa.V and mstatus.VS is not Off"

@@ -1,0 +1,640 @@
+# i.MX6UL/ULL/ULZ register database - clocks, power, reset, system
+#
+# Syntax (see parse.go):
+#   block NAME
+#   reg NAME OFFSET [w16] [n=COUNT stride=BYTES start=K] [skip="reason"] [fam=UL,ULL,ULZ] "description"
+#     FIELD BIT|MSB:LSB "description" [fmt=div|lin:OFFSET:STEP:UNIT|inv:K:UNIT|hex|dec] [x=COUNT xstart=K] [VALUE:"meaning" ...]
+#   end
+#   periph NAME BASE BLOCK group="..." [gate=CCGRn.CGm,...] [req=ADDR:MASK:VALUE] [fam=...] [emu=no] "description"
+#
+# emu=no marks blocks not mapped by QEMU (mcimx6ul-evk), accessing them on an
+# emulated target raises a data abort, so they are only read on real silicon.
+#
+# Registers whose read has side effects (FIFO pops, interrupt acknowledge,
+# auto-increment, read-to-clear) are declared with skip= and are NEVER read.
+
+########################################################################
+# CCM - Clock Controller Module
+########################################################################
+block CCM
+reg CCR 0x00 "CCM Control Register"
+  OSCNT 7:0 "Oscillator ready counter (CKIL cycles)" fmt=dec
+  COSC_EN 12 "On-chip oscillator enable" 0:"disabled" 1:"enabled"
+  REG_BYPASS_COUNT 26:21 "Delay (CKIL cycles) before RBC_EN takes effect" fmt=dec
+  RBC_EN 27 "REG_BYPASS_COUNTER enable" 0:"disabled" 1:"enabled"
+reg CCDR 0x04 "CCM Control Divider Register"
+  MMDC_CH1_MASK 16 "Mask handshake with MMDC channel 1" 0:"allowed" 1:"masked"
+  MMDC_CH0_MASK 17 "Mask handshake with MMDC channel 0" 0:"allowed" 1:"masked"
+reg CSR 0x08 "CCM Status Register"
+  REF_EN_B 0 "Status of the reference enable signal"
+  CAMP2_READY 3 "Status of camp2 oscillator" 0:"not ready" 1:"ready"
+  COSC_READY 5 "Status of the on-chip oscillator" 0:"not ready" 1:"ready"
+reg CCSR 0x0C "CCM Clock Switcher Register"
+  PLL3_SW_CLK_SEL 0 "pll3_sw_clk source" 0:"pll3_main_clk" 1:"pll3 bypass clock"
+  PLL1_SW_CLK_SEL 2 "pll1_sw_clk (ARM) source" 0:"pll1_main_clk" 1:"step_clk"
+  SECONDARY_CLK_SEL 3 "Secondary clock source" 0:"PLL2 PFD2" 1:"PLL2"
+  STEP_SEL 8 "step_clk source" 0:"osc_clk (24 MHz)" 1:"secondary_clk"
+reg CACRR 0x10 "CCM Arm Clock Root Register"
+  ARM_PODF 2:0 "ARM core clock divider" fmt=div
+reg CBCDR 0x14 "CCM Bus Clock Divider Register"
+  PERIPH2_CLK2_PODF 2:0 "periph2_clk2 divider" fmt=div
+  FABRIC_MMDC_PODF 5:3 "fabric/MMDC clock divider" fmt=div
+  AXI_SEL 6 "AXI clock source" 0:"periph_clk" 1:"axi_alt_clk"
+  AXI_ALT_SEL 7 "Alternative AXI source" 0:"PLL2 PFD2" 1:"PLL3 PFD1"
+  IPG_PODF 9:8 "IPG clock divider (from AHB)" fmt=div
+  AHB_PODF 12:10 "AHB clock divider" fmt=div
+  AXI_PODF 18:16 "AXI clock divider" fmt=div
+  PERIPH_CLK_SEL 25 "periph_clk source" 0:"pre_periph_clk" 1:"periph_clk2"
+  PERIPH2_CLK_SEL 26 "periph2_clk source" 0:"pre_periph2_clk" 1:"periph2_clk2"
+  PERIPH_CLK2_PODF 29:27 "periph_clk2 divider" fmt=div
+reg CBCMR 0x18 "CCM Bus Clock Multiplexer Register"
+  PERIPH_CLK2_SEL 13:12 "periph_clk2 source" 0:"pll3_sw_clk" 1:"osc_clk" 2:"pll2_bypass_clk" 3:"reserved"
+  PRE_PERIPH_CLK_SEL 19:18 "pre_periph_clk source" 0:"PLL2" 1:"PLL2 PFD2" 2:"PLL2 PFD0" 3:"divided PLL1"
+  PERIPH2_CLK2_SEL 20 "periph2_clk2 source" 0:"pll3_sw_clk" 1:"osc_clk"
+  PRE_PERIPH2_CLK_SEL 22:21 "pre_periph2_clk source" 0:"PLL2" 1:"PLL2 PFD2" 2:"PLL2 PFD0" 3:"PLL4"
+  LCDIF1_PODF 25:23 "LCDIF1 post divider" fmt=div
+reg CSCMR1 0x1C "CCM Serial Clock Multiplexer Register 1"
+  PERCLK_PODF 5:0 "perclk divider (GPT/EPIT/I2C)" fmt=div
+  PERCLK_CLK_SEL 6 "perclk source" 0:"ipg_clk_root" 1:"osc_clk (24 MHz)"
+  QSPI1_CLK_SEL 9:7 "QSPI1 clock source" 0:"PLL3" 1:"PLL2 PFD0" 2:"PLL2 PFD2" 3:"PLL2" 4:"PLL3 PFD3" 5:"PLL3 PFD2"
+  SAI1_CLK_SEL 11:10 "SAI1 clock source" 0:"PLL3 PFD2" 1:"PLL5" 2:"PLL4"
+  SAI2_CLK_SEL 13:12 "SAI2 clock source" 0:"PLL3 PFD2" 1:"PLL5" 2:"PLL4"
+  SAI3_CLK_SEL 15:14 "SAI3 clock source" 0:"PLL3 PFD2" 1:"PLL5" 2:"PLL4"
+  USDHC1_CLK_SEL 16 "uSDHC1 clock source" 0:"PLL2 PFD2" 1:"PLL2 PFD0"
+  USDHC2_CLK_SEL 17 "uSDHC2 clock source" 0:"PLL2 PFD2" 1:"PLL2 PFD0"
+  BCH_CLK_SEL 18 "BCH clock source" 0:"PLL2 PFD2" 1:"PLL2 PFD0"
+  GPMI_CLK_SEL 19 "GPMI clock source" 0:"PLL2 PFD2" 1:"PLL2 PFD0"
+  QSPI1_PODF 25:23 "QSPI1 clock divider" fmt=div
+  ACLK_EIM_SLOW_PODF 28:26 "EIM slow clock divider" fmt=div
+  ACLK_EIM_SLOW_SEL 30:29 "EIM slow clock source" 0:"AXI" 1:"PLL3" 2:"PLL2 PFD2" 3:"PLL3 PFD0"
+reg CSCMR2 0x20 "CCM Serial Clock Multiplexer Register 2"
+  CAN_CLK_PODF 7:2 "CAN clock divider" fmt=div
+  CAN_CLK_SEL 9:8 "CAN clock source" 0:"PLL3 / 8 (60 MHz)" 1:"osc_clk" 2:"PLL3 / 6 (80 MHz)" 3:"disabled"
+reg CSCDR1 0x24 "CCM Serial Clock Divider Register 1"
+  UART_CLK_PODF 5:0 "UART clock divider" fmt=div
+  UART_CLK_SEL 6 "UART clock source" 0:"PLL3 / 6 (80 MHz)" 1:"osc_clk (24 MHz)"
+  USDHC1_PODF 13:11 "uSDHC1 clock divider" fmt=div
+  USDHC2_PODF 18:16 "uSDHC2 clock divider" fmt=div
+reg CS1CDR 0x28 "CCM SSI1 Clock Divider Register"
+reg CS2CDR 0x2C "CCM SSI2 Clock Divider Register"
+reg CDCDR 0x30 "CCM D1 Clock Divider Register"
+reg CHSCCDR 0x34 "CCM HSC Clock Divider Register"
+reg CSCDR2 0x38 "CCM Serial Clock Divider Register 2"
+  ECSPI_CLK_SEL 18 "ECSPI clock source" 0:"PLL3 / 8 (60 MHz)" 1:"osc_clk (24 MHz)"
+  ECSPI_CLK_PODF 24:19 "ECSPI clock divider" fmt=div
+reg CSCDR3 0x3C "CCM Serial Clock Divider Register 3"
+reg CDHIPR 0x48 "CCM Divider Handshake In-Process Register"
+  AXI_PODF_BUSY 0 "AXI divider handshake" 0:"idle" 1:"in progress"
+  AHB_PODF_BUSY 1 "AHB divider handshake" 0:"idle" 1:"in progress"
+  MMDC_PODF_BUSY 2 "MMDC divider handshake" 0:"idle" 1:"in progress"
+  PERIPH2_CLK_SEL_BUSY 3 "periph2_clk_sel handshake" 0:"idle" 1:"in progress"
+  PERIPH_CLK_SEL_BUSY 5 "periph_clk_sel handshake" 0:"idle" 1:"in progress"
+  ARM_PODF_BUSY 16 "ARM divider handshake" 0:"idle" 1:"in progress"
+reg CLPCR 0x54 "CCM Low Power Control Register"
+  LPM 1:0 "Low power mode entered on next WFI" 0:"RUN" 1:"WAIT" 2:"STOP" 3:"reserved"
+  ARM_CLK_DIS_ON_LPM 5 "Disable ARM clock in WAIT" 0:"keep running" 1:"disable"
+  SBYOS 6 "Standby clock oscillator" 0:"on during STOP" 1:"powered down in STOP"
+  DIS_REF_OSC 7 "Disable reference oscillator in STOP" 0:"keep" 1:"disable"
+  VSTBY 8 "Voltage standby request" 0:"off" 1:"on"
+  STBY_COUNT 10:9 "Standby counter definition" fmt=dec
+  COSC_PWRDOWN 11 "On-chip oscillator power down in STOP" 0:"not powered down" 1:"powered down"
+  MASK_CORE0_WFI 22 "Mask WFI of core0 for LPM" 0:"not masked" 1:"masked"
+  MASK_SCU_IDLE 26 "Mask SCU idle for LPM" 0:"not masked" 1:"masked"
+  MASK_L2CC_IDLE 27 "Mask L2CC idle for LPM" 0:"not masked" 1:"masked"
+reg CISR 0x58 "CCM Interrupt Status Register (write 1 to clear, read is side-effect free)"
+  LRF_PLL 0 "PLL lock interrupt pending"
+  COSC_READY 6 "Oscillator ready interrupt pending"
+  AXI_PODF_LOADED 17 "AXI divider loaded"
+  PERIPH2_CLK_SEL_LOADED 19 "periph2_clk_sel loaded"
+  MMDC_PODF_LOADED 20 "MMDC divider loaded"
+  AHB_PODF_LOADED 21 "AHB divider loaded"
+  PERIPH_CLK_SEL_LOADED 22 "periph_clk_sel loaded"
+  ARM_PODF_LOADED 26 "ARM divider loaded"
+reg CIMR 0x5C "CCM Interrupt Mask Register"
+reg CCOSR 0x60 "CCM Clock Output Source Register"
+  CLKO1_SEL 3:0 "CLKO1 source selection" fmt=dec
+  CLKO1_DIV 6:4 "CLKO1 divider" fmt=div
+  CLKO1_EN 7 "CLKO1 enable" 0:"disabled" 1:"enabled"
+  CLK_OUT_SEL 8 "CCM_CLKO1 output" 0:"CLKO1" 1:"CLKO2"
+  CLKO2_SEL 20:16 "CLKO2 source selection" fmt=dec
+  CLKO2_DIV 23:21 "CLKO2 divider" fmt=div
+  CLKO2_EN 24 "CLKO2 enable" 0:"disabled" 1:"enabled"
+reg CGPR 0x64 "CCM General Purpose Register"
+  PMIC_DELAY_SCALER 0 "PMIC delay scaler"
+  EFUSE_PROG_SUPPLY_GATE 4 "eFuse programming supply gate" 0:"gated (fuses cannot be blown)" 1:"allowed"
+  SYS_MEM_DS_CTRL 15:14 "System memory DS control"
+  FPL 16 "Fast PLL enable"
+  INT_MEM_CLK_LPM 17 "Internal memory clock in LPM" 0:"disabled" 1:"enabled"
+reg CCGR0 0x68 "CCM Clock Gating Register 0"
+  CG0_AIPS_TZ1 1:0 "aips_tz1 clocks" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG1_AIPS_TZ2 3:2 "aips_tz2 clocks" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG2_APBHDMA 5:4 "APBH DMA clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG3_ASRC 7:6 "ASRC clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG4_CAAM_SECURE_MEM 9:8 "CAAM secure memory clock (UL)" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG5_CAAM_ACLK_DCP 11:10 "CAAM wrapper ACLK (UL) / DCP (ULL/ULZ)" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG6_CAAM_IPG_ENET 13:12 "CAAM wrapper IPG (UL) / ENET (ULL)" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG7_CAN1 15:14 "CAN1 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG8_CAN1_SERIAL 17:16 "CAN1 serial clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG9_CAN2 19:18 "CAN2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG10_CAN2_SERIAL 21:20 "CAN2 serial clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG11_ARM_DBG 23:22 "ARM debug clocks" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG12_GPT2 25:24 "GPT2 bus clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG13_GPT2_SERIAL 27:26 "GPT2 serial clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG14_UART2 29:28 "UART2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG15_GPIO2 31:30 "GPIO2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR1 0x6C "CCM Clock Gating Register 1"
+  CG0_ECSPI1 1:0 "ECSPI1 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG1_ECSPI2 3:2 "ECSPI2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG2_ECSPI3 5:4 "ECSPI3 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG3_ECSPI4 7:6 "ECSPI4 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG4_ADC2 9:8 "ADC2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG5_UART3 11:10 "UART3 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG6_EPIT1 13:12 "EPIT1 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG7_EPIT2 15:14 "EPIT2 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG8_ADC1 17:16 "ADC1 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG9 19:18 "Clock gate 9" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG10_GPT1 21:20 "GPT1 bus clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG11_GPT1_SERIAL 23:22 "GPT1 serial clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG12_UART4 25:24 "UART4 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG13_GPIO1 27:26 "GPIO1 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG14_CSU 29:28 "CSU clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+  CG15_GPIO5 31:30 "GPIO5 clock" 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR2 0x70 "CCM Clock Gating Register 2"
+  CG%d 1:0 "Clock gate" x=16 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR3 0x74 "CCM Clock Gating Register 3"
+  CG%d 1:0 "Clock gate" x=16 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR4 0x78 "CCM Clock Gating Register 4"
+  CG%d 1:0 "Clock gate" x=16 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR5 0x7C "CCM Clock Gating Register 5"
+  CG%d 1:0 "Clock gate" x=16 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CCGR6 0x80 "CCM Clock Gating Register 6"
+  CG%d 1:0 "Clock gate" x=16 0:"off" 1:"on in RUN" 2:"reserved" 3:"on (except STOP)"
+reg CMEOR 0x88 "CCM Module Enable Override Register"
+  MOD_EN_OV_GPT 5 "Override GPT clock enable"
+  MOD_EN_OV_EPIT 6 "Override EPIT clock enable"
+  MOD_EN_USDHC 7 "Override uSDHC clock enable"
+  MOD_EN_OV_GPU2D 10 "Override 2D clock enable"
+  MOD_EN_OV_CAN2_CPI 28 "Override CAN2 clock enable"
+  MOD_EN_OV_CAN1_CPI 30 "Override CAN1 clock enable"
+end
+
+########################################################################
+# CCM_ANALOG - PLLs and PFDs
+########################################################################
+block ANALOG
+reg PLL_ARM 0x00 "Analog ARM PLL (PLL1) control"
+  DIV_SELECT 6:0 "Loop divider: Fout = 24 MHz x DIV_SELECT / 2" fmt=lin:0:12:MHz
+  POWERDOWN 12 "Powers down the PLL" 0:"powered" 1:"powered down"
+  ENABLE 13 "Enable the clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1" 2:"reserved" 3:"reserved"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  PLL_SEL 19 "Reserved"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_USB1 0x10 "Analog USB1 480 MHz PLL (PLL3) control"
+  DIV_SELECT 1:0 "Loop divider" 0:"20 x 24 MHz = 480 MHz" 1:"22 x 24 MHz = 528 MHz"
+  EN_USB_CLKS 6 "Power the 9-phase PLL outputs for USBPHY" 0:"off" 1:"on"
+  POWER 12 "Powers up the PLL" 0:"off" 1:"powered"
+  ENABLE 13 "Enable the PLL clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_USB2 0x20 "Analog USB2 480 MHz PLL (PLL7) control"
+  DIV_SELECT 1:0 "Loop divider" 0:"20 x 24 MHz = 480 MHz" 1:"22 x 24 MHz = 528 MHz"
+  EN_USB_CLKS 6 "Power the 9-phase PLL outputs for USBPHY" 0:"off" 1:"on"
+  POWER 12 "Powers up the PLL" 0:"off" 1:"powered"
+  ENABLE 13 "Enable the PLL clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_SYS 0x30 "Analog System PLL (PLL2, 528 MHz) control"
+  DIV_SELECT 0 "Loop divider" 0:"20 x 24 MHz = 480 MHz" 1:"22 x 24 MHz = 528 MHz"
+  POWERDOWN 12 "Powers down the PLL" 0:"powered" 1:"powered down"
+  ENABLE 13 "Enable the PLL clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  PFD_OFFSET_EN 18 "Enables an offset in the phase frequency detector"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_SYS_SS 0x40 "528 MHz System PLL Spread Spectrum"
+  STEP 14:0 "Frequency change step" fmt=dec
+  ENABLE 15 "Spread spectrum enable" 0:"disabled" 1:"enabled"
+  STOP 31:16 "Frequency change" fmt=dec
+reg PLL_SYS_NUM 0x50 "Numerator of 528 MHz System PLL fractional loop divider"
+  A 29:0 "30-bit numerator" fmt=dec
+reg PLL_SYS_DENOM 0x60 "Denominator of 528 MHz System PLL fractional loop divider"
+  B 29:0 "30-bit denominator" fmt=dec
+reg PLL_AUDIO 0x70 "Analog Audio PLL (PLL4) control"
+  DIV_SELECT 6:0 "Loop divider (27..54)" fmt=dec
+  POWERDOWN 12 "Powers down the PLL" 0:"powered" 1:"powered down"
+  ENABLE 13 "Enable the PLL clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  POST_DIV_SELECT 20:19 "Post divider" 0:"/4" 1:"/2" 2:"/1" 3:"reserved"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_AUDIO_NUM 0x80 "Numerator of Audio PLL fractional loop divider"
+  A 29:0 "30-bit numerator" fmt=dec
+reg PLL_AUDIO_DENOM 0x90 "Denominator of Audio PLL fractional loop divider"
+  B 29:0 "30-bit denominator" fmt=dec
+reg PLL_VIDEO 0xA0 "Analog Video PLL (PLL5) control"
+  DIV_SELECT 6:0 "Loop divider (27..54)" fmt=dec
+  POWERDOWN 12 "Powers down the PLL" 0:"powered" 1:"powered down"
+  ENABLE 13 "Enable the PLL clock output" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  POST_DIV_SELECT 20:19 "Post divider" 0:"/4" 1:"/2" 2:"/1" 3:"reserved"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PLL_VIDEO_NUM 0xB0 "Numerator of Video PLL fractional loop divider"
+  A 29:0 "30-bit numerator" fmt=dec
+reg PLL_VIDEO_DENOM 0xC0 "Denominator of Video PLL fractional loop divider"
+  B 29:0 "30-bit denominator" fmt=dec
+reg PLL_ENET 0xE0 "Analog ENET PLL (PLL6) control"
+  ENET1_DIV_SELECT 1:0 "ENET1 reference clock" 0:"25 MHz" 1:"50 MHz" 2:"100 MHz" 3:"125 MHz"
+  ENET2_DIV_SELECT 3:2 "ENET2 reference clock" 0:"25 MHz" 1:"50 MHz" 2:"100 MHz" 3:"125 MHz"
+  POWERDOWN 12 "Powers down the PLL" 0:"powered" 1:"powered down"
+  ENET1_125M_EN 13 "Enable ENET1 reference clock" 0:"disabled" 1:"enabled"
+  BYPASS_CLK_SRC 15:14 "Bypass clock source" 0:"REF_CLK_24M" 1:"CLK1"
+  BYPASS 16 "Bypass the PLL" 0:"PLL output" 1:"bypassed"
+  ENET2_125M_EN 20 "Enable ENET2 reference clock" 0:"disabled" 1:"enabled"
+  ENET_25M_REF_EN 21 "Enable 25 MHz reference clock" 0:"disabled" 1:"enabled"
+  LOCK 31 "PLL lock status" 0:"not locked" 1:"locked"
+reg PFD_480 0xF0 "480 MHz (PLL3) Clock Phase Fractional Divider Control"
+  PFD0_FRAC 5:0 "PFD0 fractional divider: Fout = 480 x 18 / FRAC MHz" fmt=inv:8640:MHz
+  PFD0_STABLE 6 "PFD0 stable flag (toggles on update)"
+  PFD0_CLKGATE 7 "PFD0 clock gate" 0:"running" 1:"gated"
+  PFD1_FRAC 13:8 "PFD1 fractional divider: Fout = 480 x 18 / FRAC MHz" fmt=inv:8640:MHz
+  PFD1_STABLE 14 "PFD1 stable flag"
+  PFD1_CLKGATE 15 "PFD1 clock gate" 0:"running" 1:"gated"
+  PFD2_FRAC 21:16 "PFD2 fractional divider: Fout = 480 x 18 / FRAC MHz" fmt=inv:8640:MHz
+  PFD2_STABLE 22 "PFD2 stable flag"
+  PFD2_CLKGATE 23 "PFD2 clock gate" 0:"running" 1:"gated"
+  PFD3_FRAC 29:24 "PFD3 fractional divider: Fout = 480 x 18 / FRAC MHz" fmt=inv:8640:MHz
+  PFD3_STABLE 30 "PFD3 stable flag"
+  PFD3_CLKGATE 31 "PFD3 clock gate" 0:"running" 1:"gated"
+reg PFD_528 0x100 "528 MHz (PLL2) Clock Phase Fractional Divider Control"
+  PFD0_FRAC 5:0 "PFD0 fractional divider: Fout = 528 x 18 / FRAC MHz" fmt=inv:9504:MHz
+  PFD0_STABLE 6 "PFD0 stable flag (toggles on update)"
+  PFD0_CLKGATE 7 "PFD0 clock gate" 0:"running" 1:"gated"
+  PFD1_FRAC 13:8 "PFD1 fractional divider: Fout = 528 x 18 / FRAC MHz" fmt=inv:9504:MHz
+  PFD1_STABLE 14 "PFD1 stable flag"
+  PFD1_CLKGATE 15 "PFD1 clock gate" 0:"running" 1:"gated"
+  PFD2_FRAC 21:16 "PFD2 fractional divider: Fout = 528 x 18 / FRAC MHz" fmt=inv:9504:MHz
+  PFD2_STABLE 22 "PFD2 stable flag"
+  PFD2_CLKGATE 23 "PFD2 clock gate" 0:"running" 1:"gated"
+  PFD3_FRAC 29:24 "PFD3 fractional divider: Fout = 528 x 18 / FRAC MHz" fmt=inv:9504:MHz
+  PFD3_STABLE 30 "PFD3 stable flag"
+  PFD3_CLKGATE 31 "PFD3 clock gate" 0:"running" 1:"gated"
+end
+
+########################################################################
+# PMU - Power Management Unit (LDO regulators)
+########################################################################
+block PMU
+reg REG_1P1 0x110 "Regulator 1P1 (USB PHY / PLL supply)"
+  ENABLE_LINREG 0 "Enable the regulator output" 0:"disabled" 1:"enabled"
+  ENABLE_BO 1 "Enable brownout detection" 0:"disabled" 1:"enabled"
+  ENABLE_ILIMIT 2 "Enable current limit" 0:"disabled" 1:"enabled"
+  ENABLE_PULLDOWN 3 "Enable pull-down" 0:"disabled" 1:"enabled"
+  BO_OFFSET 6:4 "Brownout offset (x 25 mV below target)" fmt=dec
+  OUTPUT_TRG 12:8 "Output voltage target" fmt=lin:0.800:0.025:V
+  BO_VDD1P1 16 "Brownout detected" 0:"no" 1:"yes"
+  OK_VDD1P1 17 "Regulator output OK" 0:"not OK" 1:"OK"
+  ENABLE_WEAK_LINREG 18 "Enable weak 1P1 regulator" 0:"disabled" 1:"enabled"
+  SELREF_WEAK_LINREG 19 "Weak regulator reference" 0:"low-power bandgap" 1:"normal bandgap"
+reg REG_3P0 0x120 "Regulator 3P0 (USB OTG PHY supply)"
+  ENABLE_LINREG 0 "Enable the regulator output" 0:"disabled" 1:"enabled"
+  ENABLE_BO 1 "Enable brownout detection" 0:"disabled" 1:"enabled"
+  ENABLE_ILIMIT 2 "Enable current limit" 0:"disabled" 1:"enabled"
+  BO_OFFSET 6:4 "Brownout offset (x 25 mV below target)" fmt=dec
+  VBUS_SEL 7 "VBUS source" 0:"USB_OTG2_VBUS" 1:"USB_OTG1_VBUS"
+  OUTPUT_TRG 12:8 "Output voltage target" fmt=lin:2.625:0.025:V
+  BO_VDD3P0 16 "Brownout detected" 0:"no" 1:"yes"
+  OK_VDD3P0 17 "Regulator output OK" 0:"not OK" 1:"OK"
+reg REG_2P5 0x130 "Regulator 2P5"
+  ENABLE_LINREG 0 "Enable the regulator output" 0:"disabled" 1:"enabled"
+  ENABLE_BO 1 "Enable brownout detection" 0:"disabled" 1:"enabled"
+  ENABLE_PULLDOWN 3 "Enable pull-down" 0:"disabled" 1:"enabled"
+  BO_OFFSET 6:4 "Brownout offset (x 25 mV below target)" fmt=dec
+  OUTPUT_TRG 12:8 "Output voltage target" fmt=lin:2.100:0.025:V
+  BO_VDD2P5 16 "Brownout detected" 0:"no" 1:"yes"
+  OK_VDD2P5 17 "Regulator output OK" 0:"not OK" 1:"OK"
+  ENABLE_WEAK_LINREG 18 "Enable weak 2P5 regulator" 0:"disabled" 1:"enabled"
+reg REG_CORE 0x140 "Digital regulator core (VDD_ARM / VDD_SOC)"
+  REG0_TARG 4:0 "VDD_ARM_CAP target" fmt=lin:0.700:0.025:V 0:"power gated" 31:"FET fully on (bypass)"
+  REG0_ADJ 8:5 "VDD_ARM adjustment" fmt=dec
+  REG2_TARG 22:18 "VDD_SOC_CAP target" fmt=lin:0.700:0.025:V 0:"power gated" 31:"FET fully on (bypass)"
+  REG2_ADJ 26:23 "VDD_SOC adjustment" fmt=dec
+  RAMP_RATE 28:27 "Regulator voltage ramp rate" 0:"fast" 1:"medium fast" 2:"medium slow" 3:"slow"
+  FET_ODRIVE 29 "Increase FET gate drive in power gating" 0:"normal" 1:"increased"
+reg MISC0 0x150 "Miscellaneous Register 0"
+  REFTOP_PWD 0 "Power down bandgap reference" 0:"powered" 1:"powered down"
+  REFTOP_SELFBIASOFF 3 "Bandgap self-bias circuit" 0:"on" 1:"off"
+  REFTOP_VBGADJ 6:4 "Bandgap voltage adjust" fmt=dec
+  REFTOP_VBGUP 7 "Bandgap voltage stable" 0:"not stable" 1:"stable"
+  STOP_MODE_CONFIG 11:10 "Analog behaviour in STOP" 0:"all analog except RTC powered down" 1:"PLLs+LDOs off, bandgap on" 2:"LDOs low-power" 3:"LDOs low-power, bandgap off"
+  DISCON_HIGH_SNVS 12 "Disconnect high-power SNVS supply" 0:"connected" 1:"disconnected"
+  OSC_I 14:13 "Crystal oscillator bias current" 0:"nominal" 1:"-12.5%" 2:"-25%" 3:"-37.5%"
+  OSC_XTALOK 15 "Crystal oscillator stable" 0:"not stable" 1:"stable"
+  OSC_XTALOK_EN 16 "Enable XTALOK detection" 0:"disabled" 1:"enabled"
+  CLKGATE_CTRL 25 "Allow logic to gate 24 MHz crystal" 0:"allow" 1:"prevent"
+  CLKGATE_DELAY 28:26 "Delay before 24 MHz crystal gating" fmt=dec
+  RTC_XTAL_SOURCE 29 "RTC clock source" 0:"internal ring oscillator" 1:"RTC 32 kHz crystal"
+  XTAL_24M_PWD 30 "Power down 24 MHz crystal" 0:"on" 1:"off"
+  VID_PLL_PREDIV 31 "Video PLL pre-divider" 0:"/1" 1:"/2"
+reg MISC1 0x160 "Miscellaneous Register 1"
+  LVDS1_CLK_SEL 4:0 "Analog clock output 1 source" fmt=dec
+  LVDS1_CLK_OBEN 10 "Analog clock output 1 enable"
+  LVDS1_CLK_IBEN 12 "Analog clock input 1 enable"
+  PFD_480_AUTOGATE_EN 16 "Auto-gate PFD_480 when PLL3 not locked" 0:"disabled" 1:"enabled"
+  PFD_528_AUTOGATE_EN 17 "Auto-gate PFD_528 when PLL2 not locked" 0:"disabled" 1:"enabled"
+  IRQ_TEMPPANIC 27 "Temperature panic interrupt asserted" 0:"no" 1:"yes"
+  IRQ_TEMPLOW 28 "Temperature low interrupt asserted" 0:"no" 1:"yes"
+  IRQ_TEMPHIGH 29 "Temperature high interrupt asserted" 0:"no" 1:"yes"
+  IRQ_ANA_BO 30 "Analog regulator brownout interrupt" 0:"no" 1:"yes"
+  IRQ_DIG_BO 31 "Digital regulator brownout interrupt" 0:"no" 1:"yes"
+reg MISC2 0x170 "Miscellaneous Register 2"
+  REG0_BO_OFFSET 2:0 "REG0 (ARM) brownout offset" fmt=dec
+  REG0_BO_STATUS 3 "REG0 (ARM) brownout status" 0:"OK" 1:"brownout"
+  REG0_ENABLE_BO 5 "REG0 brownout detection enable" 0:"disabled" 1:"enabled"
+  PLL3_DISABLE 7 "Allow PLL3 power down in low power modes" 0:"no" 1:"yes"
+  AUDIO_DIV_LSB 15 "Audio PLL post-divider LSB"
+  REG2_BO_OFFSET 18:16 "REG2 (SOC) brownout offset" fmt=dec
+  REG2_BO_STATUS 19 "REG2 (SOC) brownout status" 0:"OK" 1:"brownout"
+  REG2_ENABLE_BO 21 "REG2 brownout detection enable" 0:"disabled" 1:"enabled"
+  REG2_OK 22 "REG2 output stable" 0:"not OK" 1:"OK"
+  AUDIO_DIV_MSB 23 "Audio PLL post-divider MSB"
+  REG0_STEP_TIME 25:24 "REG0 voltage step time" 0:"64 clocks" 1:"128 clocks" 2:"256 clocks" 3:"512 clocks"
+  REG2_STEP_TIME 29:28 "REG2 voltage step time" 0:"64 clocks" 1:"128 clocks" 2:"256 clocks" 3:"512 clocks"
+  VIDEO_DIV 31:30 "Video PLL post-divider" 0:"/1" 1:"/2" 2:"/1" 3:"/4"
+end
+
+########################################################################
+# TEMPMON - Temperature Monitor
+########################################################################
+block TEMPMON
+reg TEMPSENSE0 0x180 "Tempsensor Control Register 0"
+  POWER_DOWN 0 "Temperature sensor power" 0:"powered" 1:"powered down"
+  MEASURE_TEMP 1 "Measurement request" 0:"stop" 1:"start measurement"
+  FINISHED 2 "Last measurement completed and valid" 0:"in progress / invalid" 1:"valid"
+  TEMP_CNT 19:8 "Last measured temperature count (see summary for degrees C)" fmt=dec
+  ALARM_VALUE 31:20 "High temperature alarm count" fmt=dec
+reg TEMPSENSE1 0x190 "Tempsensor Control Register 1"
+  MEASURE_FREQ 15:0 "Automatic re-measurement period (32 kHz cycles, 0 = single shot)" fmt=dec
+reg TEMPSENSE2 0x290 "Tempsensor Control Register 2"
+  LOW_ALARM_VALUE 11:0 "Low temperature alarm count" fmt=dec
+  PANIC_ALARM_VALUE 27:16 "Panic temperature alarm count" fmt=dec
+end
+
+########################################################################
+# USB_ANALOG
+########################################################################
+block USB_ANALOG
+reg USB1_VBUS_DETECT 0x1A0 "USB1 VBUS Detect Register"
+  VBUSVALID_THRESH 2:0 "VBUS valid threshold" 0:"4.0 V" 1:"4.1 V" 2:"4.2 V" 3:"4.3 V" 4:"4.4 V" 5:"4.5 V" 6:"4.6 V" 7:"4.7 V"
+  VBUSVALID_PWRUP_CMPS 20 "Power up VBUS comparators"
+  CHARGE_VBUS 31 "VBUS charge"
+reg USB1_CHRG_DETECT 0x1B0 "USB1 Charger Detect Register"
+  CHK_CONTACT 18 "Check data pin contact"
+  CHK_CHRG_B 19 "Check charger connection (active low)"
+  EN_B 20 "Disable charger detector (active low)" 0:"enabled" 1:"disabled"
+reg USB1_VBUS_DETECT_STAT 0x1C0 "USB1 VBUS Detect Status Register"
+  SESSEND 0 "Session end" 0:"no" 1:"yes"
+  BVALID 1 "B-device session valid" 0:"invalid" 1:"valid"
+  AVALID 2 "A-device session valid" 0:"invalid" 1:"valid"
+  VBUS_VALID 3 "VBUS valid" 0:"no VBUS" 1:"VBUS present"
+reg USB1_CHRG_DETECT_STAT 0x1D0 "USB1 Charger Detect Status Register"
+  PLUG_CONTACT 0 "Data pins contact detected" 0:"no" 1:"yes"
+  CHRG_DETECTED 1 "Charger detected" 0:"standard port" 1:"charging port"
+  DM_STATE 2 "DM line state" 0:"low" 1:"high"
+  DP_STATE 3 "DP line state" 0:"low" 1:"high"
+reg USB1_MISC 0x1F0 "USB1 Misc Register"
+  HS_USE_EXTERNAL_R 0 "Use external resistor for HS current"
+  EN_DEGLITCH 1 "Enable VBUS deglitch"
+  EN_CLK_UTMI 30 "Enable UTMI clock" 0:"disabled" 1:"enabled"
+reg USB2_VBUS_DETECT 0x200 "USB2 VBUS Detect Register"
+  VBUSVALID_THRESH 2:0 "VBUS valid threshold" 0:"4.0 V" 1:"4.1 V" 2:"4.2 V" 3:"4.3 V" 4:"4.4 V" 5:"4.5 V" 6:"4.6 V" 7:"4.7 V"
+  VBUSVALID_PWRUP_CMPS 20 "Power up VBUS comparators"
+  CHARGE_VBUS 31 "VBUS charge"
+reg USB2_CHRG_DETECT 0x210 "USB2 Charger Detect Register"
+  CHK_CONTACT 18 "Check data pin contact"
+  CHK_CHRG_B 19 "Check charger connection (active low)"
+  EN_B 20 "Disable charger detector (active low)" 0:"enabled" 1:"disabled"
+reg USB2_VBUS_DETECT_STAT 0x220 "USB2 VBUS Detect Status Register"
+  SESSEND 0 "Session end" 0:"no" 1:"yes"
+  BVALID 1 "B-device session valid" 0:"invalid" 1:"valid"
+  AVALID 2 "A-device session valid" 0:"invalid" 1:"valid"
+  VBUS_VALID 3 "VBUS valid" 0:"no VBUS" 1:"VBUS present"
+reg USB2_CHRG_DETECT_STAT 0x230 "USB2 Charger Detect Status Register"
+  PLUG_CONTACT 0 "Data pins contact detected" 0:"no" 1:"yes"
+  CHRG_DETECTED 1 "Charger detected" 0:"standard port" 1:"charging port"
+  DM_STATE 2 "DM line state" 0:"low" 1:"high"
+  DP_STATE 3 "DP line state" 0:"low" 1:"high"
+reg USB2_MISC 0x250 "USB2 Misc Register"
+  HS_USE_EXTERNAL_R 0 "Use external resistor for HS current"
+  EN_DEGLITCH 1 "Enable VBUS deglitch"
+  EN_CLK_UTMI 30 "Enable UTMI clock" 0:"disabled" 1:"enabled"
+reg DIGPROG 0x260 "Chip Silicon Version"
+  MINOR 7:0 "Silicon minor revision" fmt=dec
+  MAJOR_LOWER 15:8 "Silicon major revision" fmt=dec
+  MAJOR_UPPER 23:16 "Chip family" 0x64:"i.MX6UL" 0x65:"i.MX6ULL / i.MX6ULZ"
+end
+
+########################################################################
+# SRC - System Reset Controller
+########################################################################
+block SRC
+reg SCR 0x00 "SRC Control Register"
+  WARM_RESET_ENABLE 0 "Warm reset enable" 0:"cold reset only" 1:"warm reset allowed"
+  WARM_RST_BYPASS_COUNT 6:5 "XTALI cycles before bypassing MMDC ack" 0:"no bypass" 1:"16" 2:"32" 3:"64"
+  MASK_WDOG_RST 10:7 "Mask wdog_rst_b source" 5:"masked" 10:"not masked"
+  CORE0_RST 13 "Software reset for core0 (self-clearing)"
+  CORE0_DBG_RST 21 "Software reset for core0 debug (self-clearing)"
+  DBG_RST_MSK_PG 25 "Do not assert debug resets after power gating"
+  MASK_WDOG3_RST 31:28 "Mask WDOG3 reset" 5:"masked" 10:"not masked"
+reg SBMR1 0x04 "SRC Boot Mode Register 1 (BOOT_CFG pins/fuses)"
+  BOOT_CFG1 7:0 "BOOT_CFG1 (boot device selection)" fmt=hex
+  BOOT_CFG2 15:8 "BOOT_CFG2" fmt=hex
+  BOOT_CFG3 23:16 "BOOT_CFG3" fmt=hex
+  BOOT_CFG4 31:24 "BOOT_CFG4" fmt=hex
+reg SRSR 0x08 "SRC Reset Status Register (sticky reset cause)"
+  IPP_RESET_B 0 "Power-on reset (POR_B)" 0:"no" 1:"yes"
+  CSU_RESET_B 2 "CSU alarm reset" 0:"no" 1:"yes"
+  IPP_USER_RESET_B 3 "User reset (ONOFF/RESET)" 0:"no" 1:"yes"
+  WDOG_RST_B 4 "WDOG1/2 timeout or software reset" 0:"no" 1:"yes"
+  JTAG_RST_B 5 "HIGH-Z JTAG reset" 0:"no" 1:"yes"
+  JTAG_SW_RST 6 "JTAG software reset" 0:"no" 1:"yes"
+  WDOG3_RST_B 7 "WDOG3 reset" 0:"no" 1:"yes"
+  TEMPSENSE_RST_B 8 "Temperature sensor (thermal) reset" 0:"no" 1:"yes"
+reg SISR 0x14 "SRC Interrupt Status Register"
+  CORE0_WDOG_RST_REQ 5 "WDOG reset request from core0"
+reg SIMR 0x18 "SRC Interrupt Mask Register"
+reg SBMR2 0x1C "SRC Boot Mode Register 2"
+  SEC_CONFIG 1:0 "Security configuration (from fuses)" 0:"Open (FAB)" 1:"Open" 2:"Closed" 3:"Closed"
+  DIR_BT_DIS 3 "Direct external memory boot disable"
+  BT_FUSE_SEL 4 "Boot fuse select" 0:"boot from pins/serial" 1:"boot from fuses"
+  BMOD 25:24 "Boot mode (latched BOOT_MODE pins)" 0:"boot from fuses" 1:"serial downloader (USB/UART)" 2:"internal boot" 3:"reserved"
+reg GPR%d 0x20 n=10 start=1 "SRC General Purpose Register"
+end
+
+########################################################################
+# GPC - General Power Controller
+########################################################################
+block GPC
+reg CNTR 0x00 "GPC Interface control register"
+  GPCIRQM 21 "GPC interrupt/event masking" 0:"not masked" 1:"masked"
+  PCIE_PHY_PUP_REQ 7 "PCIe PHY power up"
+reg PGR 0x04 "GPC Power Gating Register"
+  DRCIC 30:29 "Debug ref cyc in clock"
+reg IMR%d 0x08 n=4 start=1 "IRQ masking register (IRQ 32+32*(n-1) .. )"
+reg ISR%d 0x18 n=4 start=1 "IRQ status register"
+end
+
+########################################################################
+# IOMUXC_GPR - General Purpose Registers
+########################################################################
+block IOMUXC_GPR
+reg GPR0 0x00 "General Purpose Register 0 (DMA request mux)"
+reg GPR1 0x04 "General Purpose Register 1"
+  ACT_CS0 0 "EIM CS0 active"
+  ENET1_CLK_SEL 13 "ENET1 TX reference clock" 0:"from internal PLL" 1:"from ENET1_TX_CLK pad"
+  ENET2_CLK_SEL 14 "ENET2 TX reference clock" 0:"from internal PLL" 1:"from ENET2_TX_CLK pad"
+  ENET1_TX_CLK_DIR 17 "ENET1_TX_CLK direction" 0:"input" 1:"output"
+  ENET2_TX_CLK_DIR 18 "ENET2_TX_CLK direction" 0:"input" 1:"output"
+  TZASC1_BOOT_LOCK 23 "TZASC1 secure boot lock" 0:"unlocked" 1:"locked"
+reg GPR2 0x08 "General Purpose Register 2"
+reg GPR3 0x0C "General Purpose Register 3"
+reg GPR4 0x10 "General Purpose Register 4 (IP stop acks)"
+reg GPR5 0x14 "General Purpose Register 5"
+reg GPR9 0x24 "General Purpose Register 9"
+  TZASC1_BYP 0 "TZASC1 bypass control" 0:"TZASC bypassed" 1:"TZASC in use"
+reg GPR10 0x28 "General Purpose Register 10"
+  DCIC1_MUX_CTRL 1:0 "DCIC1 mux control"
+  OCRAM_TZ_EN 8 "OCRAM TrustZone enable" 0:"disabled" 1:"enabled"
+  OCRAM_TZ_ADDR 15:9 "OCRAM secure start address (4 KB units)" fmt=dec
+  LOCK_OCRAM_TZ_EN 24 "Lock OCRAM_TZ_EN"
+reg GPR14 0x38 "General Purpose Register 14"
+end
+
+########################################################################
+# MMDC - Multi Mode DDR Controller
+########################################################################
+block MMDC
+reg MDCTL 0x000 "MMDC Core Control Register"
+  DSIZ 17:16 "DDR data bus width" 0:"16-bit" 1:"32-bit" 2:"reserved" 3:"reserved"
+  BL 19 "DDR burst length" 0:"4" 1:"8"
+  COL 22:20 "Column address width" 0:"9 bits" 1:"10 bits" 2:"11 bits" 3:"8 bits" 4:"12 bits"
+  ROW 26:24 "Row address width" 0:"11 bits" 1:"12 bits" 2:"13 bits" 3:"14 bits" 4:"15 bits" 5:"16 bits"
+  SDE_1 30 "Chip select 1 enable" 0:"disabled" 1:"enabled"
+  SDE_0 31 "Chip select 0 enable" 0:"disabled" 1:"enabled"
+reg MDPDC 0x004 "MMDC Core Power Down Control Register"
+  TCKSRE 2:0 "Valid clock cycles after self-refresh entry" fmt=dec
+  TCKSRX 5:3 "Valid clock cycles before self-refresh exit" fmt=dec
+  BOTH_CS_PD 6 "Parallel power down entry for both chip selects"
+  SLOW_PD 7 "Slow/fast power down" 0:"fast" 1:"slow"
+  PWDT_0 11:8 "Power down timer, CS0" fmt=dec
+  PWDT_1 15:12 "Power down timer, CS1" fmt=dec
+  TCKE 18:16 "tCKE" fmt=dec
+  PRCT_0 26:24 "Precharge timer, CS0" fmt=dec
+  PRCT_1 30:28 "Precharge timer, CS1" fmt=dec
+reg MDOTC 0x008 "MMDC Core ODT Timing Control Register"
+reg MDCFG0 0x00C "MMDC Core Timing Configuration Register 0"
+  TCL 3:0 "CAS read latency" fmt=lin:3:1:cycles
+  TFAW 8:4 "Four active window" fmt=lin:1:1:cycles
+  TXPDLL 12:9 "Exit precharge power down with DLL frozen" fmt=lin:1:1:cycles
+  TXP 15:13 "Exit power down with DLL on" fmt=lin:1:1:cycles
+  TXS 23:16 "Exit self refresh to non-READ command" fmt=lin:1:1:cycles
+  TRFC 31:24 "Refresh command to ACTIVE command" fmt=lin:1:1:cycles
+reg MDCFG1 0x010 "MMDC Core Timing Configuration Register 1"
+  TCWL 2:0 "CAS write latency" fmt=dec
+  TMRD 8:5 "Mode register set command cycle" fmt=lin:1:1:cycles
+  TWR 11:9 "WRITE recovery time" fmt=lin:1:1:cycles
+  TRPA 15 "Precharge-all time"
+  TRAS 20:16 "ACTIVE to PRECHARGE" fmt=lin:1:1:cycles
+  TRC 25:21 "ACTIVE to ACTIVE" fmt=lin:1:1:cycles
+  TRP 28:26 "PRECHARGE command period" fmt=lin:1:1:cycles
+  TRCD 31:29 "ACTIVE to READ/WRITE delay" fmt=lin:1:1:cycles
+reg MDCFG2 0x014 "MMDC Core Timing Configuration Register 2"
+  TRRD 2:0 "ACTIVE to ACTIVE, different banks" fmt=lin:1:1:cycles
+  TWTR 5:3 "Internal WRITE to READ delay" fmt=lin:1:1:cycles
+  TRTP 8:6 "Internal READ to PRECHARGE delay" fmt=lin:1:1:cycles
+  TDLLK 24:16 "DLL locking time" fmt=lin:1:1:cycles
+reg MDMISC 0x018 "MMDC Core Miscellaneous Register"
+  RST 1 "Software reset"
+  LPDDR2_2CH 2 "LPDDR2 2-channel mode"
+  DDR_TYPE 4:3 "DDR type" 0:"DDR3" 1:"LPDDR2" 2:"reserved" 3:"reserved"
+  DDR_4_BANK 5 "Number of banks" 0:"8 banks" 1:"4 banks"
+  RALAT 8:6 "Read additional latency" fmt=dec
+  MIF3_MODE 10:9 "Command prediction mode" fmt=dec
+  LPDDR2_S2 11 "LPDDR2 S2 device"
+  BI_ON 12 "Bank interleaving" 0:"off" 1:"on"
+  WALAT 17:16 "Write additional latency" fmt=dec
+  LHD 18 "Latency hiding disable"
+  ADDR_MIRROR 19 "Address mirroring"
+  CALIB_PER_CS 20 "Calibration per chip select"
+  CS0_RDY 31 "CS0 ready" 0:"not ready" 1:"ready"
+reg MDSCR 0x01C "MMDC Core Special Command Register"
+  CON_REQ 15 "Configuration request"
+  CON_ACK 14 "Configuration acknowledge"
+reg MDREF 0x020 "MMDC Core Refresh Control Register"
+  START_REF 0 "Manual refresh start"
+  REFR 13:11 "Refresh commands per cycle" fmt=lin:1:1:refreshes
+  REF_SEL 15:14 "Refresh cycle source" 0:"64 kHz" 1:"32 kHz" 2:"REF_CNT cycles" 3:"disabled"
+  REF_CNT 31:16 "Refresh counter" fmt=dec
+reg MDRWD 0x02C "MMDC Core Read/Write Command Delay Register"
+reg MDOR 0x030 "MMDC Core Out of Reset Delays Register"
+  RST_TO_CKE 5:0 "Reset to CKE delay" fmt=dec
+  SDE_TO_RST 13:8 "SDE to reset delay" fmt=dec
+  TXPR 23:16 "CKE high to valid command" fmt=dec
+reg MDMRR 0x034 "MMDC Core MRR Data Register (last mode register read result)"
+reg MDCFG3LP 0x038 "MMDC Core Timing Configuration Register 3 (LPDDR2)"
+reg MDMR4 0x03C "MMDC Core MR4 Derating Register"
+reg MDASP 0x040 "MMDC Core Address Space Partition Register"
+  CS0_END 6:0 "CS0 end address ((n+1) x 256 MB, from 0x80000000)" fmt=dec
+reg MAARCR 0x400 "MMDC Core AXI Reordering Control Register"
+reg MAPSR 0x404 "MMDC Core Power Saving Control and Status Register"
+  PSD 0 "Automatic power saving" 0:"enabled" 1:"disabled"
+  PSS 4 "Power saving status" 0:"not in power saving" 1:"in power saving"
+  RIS 5 "Read idle status"
+  WIS 6 "Write idle status"
+  PST 15:8 "Power saving timer" fmt=dec
+  LPMD 20 "Low power mode request"
+  DVFS 21 "DVFS / self-refresh request"
+  LPACK 24 "Low power acknowledge"
+  DVACK 25 "DVFS / self-refresh acknowledge"
+reg MAEXIDR0 0x408 "MMDC Core Exclusive ID Monitor Register 0"
+reg MAEXIDR1 0x40C "MMDC Core Exclusive ID Monitor Register 1"
+reg MADPCR0 0x410 "MMDC Core Debug and Profiling Control Register 0"
+reg MPZQHWCTRL 0x800 "MMDC PHY ZQ HW control register"
+reg MPWLGCR 0x808 "MMDC PHY Write Leveling Configuration and Error Status"
+reg MPWLDECTRL0 0x80C "MMDC PHY Write Leveling Delay Control Register 0"
+reg MPDGCTRL0 0x83C "MMDC PHY Read DQS Gating Control Register 0"
+reg MPRDDLCTL 0x848 "MMDC PHY Read Delay-Lines Configuration Register"
+reg MPWRDLCTL 0x850 "MMDC PHY Write Delay-Lines Configuration Register"
+reg MPMUR0 0x8B8 "MMDC PHY Measure Unit Register"
+end
+
+########################################################################
+# AIPSTZ - AHB to IP bridge (TrustZone)
+########################################################################
+block AIPSTZ
+reg MPR 0x00 "Master Priviledge Register"
+reg OPACR 0x40 "Off-Platform Peripheral Access Control Register"
+reg OPACR1 0x44 "Off-Platform Peripheral Access Control Register 1"
+reg OPACR2 0x48 "Off-Platform Peripheral Access Control Register 2"
+reg OPACR3 0x4C "Off-Platform Peripheral Access Control Register 3"
+reg OPACR4 0x50 "Off-Platform Peripheral Access Control Register 4"
+end
+
+########################################################################
+# Peripheral instances
+########################################################################
+periph CCM 0x020C4000 CCM group="Clocks & Power" "Clock Controller Module"
+periph CCM_ANALOG 0x020C8000 ANALOG group="Clocks & Power" "Analog PLLs and phase fractional dividers"
+periph PMU 0x020C8000 PMU group="Clocks & Power" "Power Management Unit (LDO regulators)"
+periph TEMPMON 0x020C8000 TEMPMON group="Clocks & Power" "On-die Temperature Monitor"
+periph USB_ANALOG 0x020C8000 USB_ANALOG group="USB" "USB analog (VBUS / charger detection) and silicon version"
+periph GPC 0x020DC000 GPC group="Clocks & Power" "General Power Controller"
+periph SRC 0x020D8000 SRC group="System" "System Reset Controller"
+periph IOMUXC_GPR 0x020E4000 IOMUXC_GPR group="System" "IOMUX controller general purpose registers"
+periph MMDC 0x021B0000 MMDC emu=no group="System" "Multi Mode DDR Controller"
+periph AIPSTZ1 0x0207C000 AIPSTZ emu=no group="System" gate=CCGR0.CG0 "AHB-to-IP bridge 1 configuration"
+periph AIPSTZ2 0x0217C000 AIPSTZ emu=no group="System" gate=CCGR0.CG1 "AHB-to-IP bridge 2 configuration"
+periph AIPSTZ3 0x0227C000 AIPSTZ emu=no group="System" fam=ULL,ULZ "AHB-to-IP bridge 3 configuration"

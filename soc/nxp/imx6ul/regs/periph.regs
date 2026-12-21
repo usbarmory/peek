@@ -1,0 +1,589 @@
+# i.MX6UL/ULL/ULZ register database - I/O peripherals, timers, CPU
+
+
+
+
+
+########################################################################
+# GPT - General Purpose Timer
+########################################################################
+block GPT
+reg CR 0x00 "GPT Control Register"
+  EN 0 "GPT enable" 0:"disabled" 1:"enabled"
+  ENMOD 1 "Enable mode" 0:"retain counter" 1:"reset counter on enable"
+  DBGEN 2 "Run in debug mode"
+  WAITEN 3 "Run in WAIT mode"
+  DOZEEN 4 "Run in DOZE mode"
+  STOPEN 5 "Run in STOP mode"
+  CLKSRC 8:6 "Clock source" 0:"no clock" 1:"peripheral clock (ipg)" 2:"high frequency reference" 3:"external clock" 4:"low frequency 32 kHz" 5:"24 MHz crystal" 6:"reserved" 7:"reserved"
+  FRR 9 "Free-run or restart mode" 0:"restart on OCR1 compare" 1:"free-run"
+  EN_24M 10 "Enable 24 MHz clock input from crystal"
+  SWR 15 "Software reset"
+  IM1 17:16 "Input capture 1 mode" 0:"disabled" 1:"rising" 2:"falling" 3:"both edges"
+  IM2 19:18 "Input capture 2 mode" 0:"disabled" 1:"rising" 2:"falling" 3:"both edges"
+  OM1 22:20 "Output compare 1 mode" 0:"disconnected" 1:"toggle" 2:"clear" 3:"set" 4:"low pulse"
+  OM2 25:23 "Output compare 2 mode" 0:"disconnected" 1:"toggle" 2:"clear" 3:"set" 4:"low pulse"
+  OM3 28:26 "Output compare 3 mode" 0:"disconnected" 1:"toggle" 2:"clear" 3:"set" 4:"low pulse"
+  FO1 29 "Force output compare 1"
+  FO2 30 "Force output compare 2"
+  FO3 31 "Force output compare 3"
+reg PR 0x04 "GPT Prescaler Register"
+  PRESCALER 11:0 "Prescaler" fmt=div
+  PRESCALER24M 15:12 "24 MHz crystal prescaler" fmt=div
+reg SR 0x08 "GPT Status Register"
+  OF1 0 "Output compare 1 flag"
+  OF2 1 "Output compare 2 flag"
+  OF3 2 "Output compare 3 flag"
+  IF1 3 "Input capture 1 flag"
+  IF2 4 "Input capture 2 flag"
+  ROV 5 "Rollover flag"
+reg IR 0x0C "GPT Interrupt Register"
+  OF1IE 0 "Output compare 1 interrupt enable"
+  OF2IE 1 "Output compare 2 interrupt enable"
+  OF3IE 2 "Output compare 3 interrupt enable"
+  IF1IE 3 "Input capture 1 interrupt enable"
+  IF2IE 4 "Input capture 2 interrupt enable"
+  ROVIE 5 "Rollover interrupt enable"
+reg OCR1 0x10 "GPT Output Compare Register 1" fmt=dec
+reg OCR2 0x14 "GPT Output Compare Register 2" fmt=dec
+reg OCR3 0x18 "GPT Output Compare Register 3" fmt=dec
+reg ICR1 0x1C "GPT Input Capture Register 1" fmt=dec
+reg ICR2 0x20 "GPT Input Capture Register 2" fmt=dec
+reg CNT 0x24 "GPT Counter Register (live)" fmt=dec
+end
+
+########################################################################
+# EPIT - Enhanced Periodic Interrupt Timer
+########################################################################
+block EPIT
+reg CR 0x00 "EPIT Control Register"
+  EN 0 "EPIT enable" 0:"disabled" 1:"enabled"
+  ENMOD 1 "Enable mode" 0:"resume" 1:"reload on enable"
+  OCIEN 2 "Output compare interrupt enable"
+  RLD 3 "Counter reload control" 0:"free-running" 1:"set-and-forget"
+  PRESCALAR 15:4 "Prescaler" fmt=div
+  SWR 16 "Software reset"
+  IOVW 17 "Overwrite counter on LR write"
+  DBGEN 18 "Run in debug mode"
+  WAITEN 19 "Run in WAIT mode"
+  STOPEN 21 "Run in STOP mode"
+  OM 23:22 "Output mode" 0:"disconnected" 1:"toggle" 2:"clear" 3:"set"
+  CLKSRC 25:24 "Clock source" 0:"off" 1:"peripheral clock" 2:"high frequency reference" 3:"low frequency reference"
+reg SR 0x04 "EPIT Status Register"
+  OCIF 0 "Output compare interrupt flag"
+reg LR 0x08 "EPIT Load Register" fmt=dec
+reg CMPR 0x0C "EPIT Compare Register" fmt=dec
+reg CNR 0x10 "EPIT Counter Register (live, counts down)" fmt=dec
+end
+
+
+
+########################################################################
+# USB OTG controller (ChipIdea / EHCI)
+########################################################################
+block USB
+reg ID 0x000 "Identification register"
+  ID 5:0 "Configuration number" fmt=hex
+  REVISION 23:16 "Revision" fmt=hex
+reg HWGENERAL 0x004 "Hardware General"
+reg HWHOST 0x008 "Host Hardware Parameters"
+  HC 0 "Host capable"
+  NPORT 3:1 "Number of ports (+1)" fmt=div
+reg HWDEVICE 0x00C "Device Hardware Parameters"
+  DC 0 "Device capable"
+  DEVEP 5:1 "Device endpoints" fmt=dec
+reg HWTXBUF 0x010 "TX Buffer Hardware Parameters"
+reg HWRXBUF 0x014 "RX Buffer Hardware Parameters"
+reg GPTIMER0LD 0x080 "General Purpose Timer #0 Load" fmt=dec
+reg GPTIMER0CTRL 0x084 "General Purpose Timer #0 Controller"
+  GPTCNT 23:0 "Timer count (live)" fmt=dec
+  GPTMODE 24 "Mode" 0:"one shot" 1:"repeat"
+  GPTRST 30 "Reset"
+  GPTRUN 31 "Run" 0:"stopped" 1:"running"
+reg GPTIMER1LD 0x088 "General Purpose Timer #1 Load" fmt=dec
+reg GPTIMER1CTRL 0x08C "General Purpose Timer #1 Controller"
+  GPTCNT 23:0 "Timer count (live)" fmt=dec
+  GPTMODE 24 "Mode" 0:"one shot" 1:"repeat"
+  GPTRUN 31 "Run" 0:"stopped" 1:"running"
+reg SBUSCFG 0x090 "System Bus Config"
+  AHBBRST 2:0 "AHB burst type" 0:"incremental unspecified" 1:"INCR4 + single" 2:"INCR8 + single" 3:"INCR16 + single" 5:"INCR4 + unspecified" 6:"INCR8 + unspecified" 7:"INCR16 + unspecified"
+reg CAPLENGTH 0x100 "Capability Register Length / Host Controller Interface Version"
+  CAPLENGTH 7:0 "Capability registers length" fmt=hex
+  HCIVERSION 31:16 "EHCI version (BCD)" fmt=hex
+reg HCSPARAMS 0x104 "Host Controller Structural Parameters"
+  N_PORTS 3:0 "Number of downstream ports" fmt=dec
+  PPC 4 "Port power control"
+  N_PCC 11:8 "Ports per companion controller" fmt=dec
+  N_CC 15:12 "Number of companion controllers" fmt=dec
+  PI 16 "Port indicators"
+  N_PTT 23:20 "Ports per transaction translator" fmt=dec
+  N_TT 27:24 "Number of transaction translators" fmt=dec
+reg HCCPARAMS 0x108 "Host Controller Capability Parameters"
+  ADC 0 "64-bit addressing"
+  PFL 1 "Programmable frame list"
+  ASP 2 "Asynchronous schedule park"
+  IST 7:4 "Isochronous scheduling threshold" fmt=dec
+  EECP 15:8 "EHCI extended capabilities pointer" fmt=hex
+reg DCIVERSION 0x120 "Device Controller Interface Version"
+  DCIVERSION 15:0 "Device interface version (BCD)" fmt=hex
+reg DCCPARAMS 0x124 "Device Controller Capability Parameters"
+  DEN 4:0 "Device endpoint number" fmt=dec
+  DC 7 "Device capable"
+  HC 8 "Host capable"
+reg USBCMD 0x140 "USB Command Register"
+  RS 0 "Run/Stop" 0:"stopped" 1:"running"
+  RST 1 "Controller reset"
+  FS1 3:2 "Frame list size (bits 1:0)" fmt=dec
+  PSE 4 "Periodic schedule enable"
+  ASE 5 "Asynchronous schedule enable"
+  IAA 6 "Interrupt on async advance doorbell"
+  ASP 9:8 "Asynchronous schedule park mode count" fmt=dec
+  ASPE 11 "Asynchronous schedule park mode enable"
+  SUTW 13 "Setup tripwire"
+  ATDTW 14 "Add dTD tripwire"
+  FS2 15 "Frame list size (bit 2)"
+  ITC 23:16 "Interrupt threshold control" 0:"immediate" 1:"1 micro-frame" 2:"2 micro-frames" 4:"4 micro-frames" 8:"8 micro-frames" 16:"16 micro-frames" 32:"32 micro-frames" 64:"64 micro-frames"
+reg USBSTS 0x144 "USB Status Register (write 1 to clear)"
+  UI 0 "USB interrupt"
+  UEI 1 "USB error interrupt"
+  PCI 2 "Port change detect"
+  FRI 3 "Frame list rollover"
+  SEI 4 "System error"
+  AAI 5 "Interrupt on async advance"
+  URI 6 "USB reset received"
+  SRI 7 "SOF received"
+  SLI 8 "Device controller suspend" 0:"active" 1:"suspended"
+  ULPII 10 "ULPI interrupt"
+  HCH 12 "Host controller halted"
+  RCL 13 "Reclamation"
+  PS 14 "Periodic schedule status"
+  AS 15 "Asynchronous schedule status"
+  NAKI 16 "NAK interrupt"
+  UAI 18 "USB host asynchronous interrupt"
+  UPI 19 "USB host periodic interrupt"
+  TI0 24 "General purpose timer interrupt 0"
+  TI1 25 "General purpose timer interrupt 1"
+reg USBINTR 0x148 "Interrupt Enable Register" fmt=hex
+reg FRINDEX 0x14C "USB Frame Index (live)"
+  FRINDEX 13:0 "Frame index (micro-frame counter)" fmt=dec
+reg DEVICEADDR 0x154 "Device Address / Periodic List Base"
+  USBADRA 24 "Device address advance"
+  USBADR 31:25 "Device address" fmt=dec
+reg ENDPTLISTADDR 0x158 "Endpoint List Address / Async List Address" fmt=hex
+reg BURSTSIZE 0x160 "Programmable Burst Size"
+  RXPBURST 7:0 "RX burst length (words)" fmt=dec
+  TXPBURST 15:8 "TX burst length (words)" fmt=dec
+reg TXFILLTUNING 0x164 "TX FIFO Fill Tuning"
+reg ENDPTNAK 0x178 "Endpoint NAK"
+  EPRN 7:0 "RX endpoint NAK (bit per endpoint)" fmt=hex
+  EPTN 23:16 "TX endpoint NAK (bit per endpoint)" fmt=hex
+reg ENDPTNAKEN 0x17C "Endpoint NAK Enable"
+reg CONFIGFLAG 0x180 "Configure Flag Register"
+reg PORTSC1 0x184 "Port Status and Control"
+  CCS 0 "Current connect status" 0:"not connected" 1:"connected / attached"
+  CSC 1 "Connect status change"
+  PE 2 "Port enabled" 0:"disabled" 1:"enabled"
+  PEC 3 "Port enable/disable change"
+  OCA 4 "Over-current active"
+  OCC 5 "Over-current change"
+  FPR 6 "Force port resume"
+  SUSP 7 "Suspend" 0:"not suspended" 1:"suspended"
+  PR 8 "Port reset" 0:"not in reset" 1:"in reset"
+  HSP 9 "High speed port" 0:"not high speed" 1:"high speed"
+  LS 11:10 "Line status" 0:"SE0" 1:"K-state" 2:"J-state" 3:"undefined"
+  PP 12 "Port power"
+  PO 13 "Port owner"
+  PIC 15:14 "Port indicator control" 0:"off" 1:"amber" 2:"green" 3:"undefined"
+  PTC 19:16 "Port test control" 0:"disabled" 1:"J_STATE" 2:"K_STATE" 3:"SE0 NAK" 4:"packet" 5:"FORCE_ENABLE_HS" 6:"FORCE_ENABLE_FS" 7:"FORCE_ENABLE_LS"
+  WKCN 20 "Wake on connect"
+  WKDC 21 "Wake on disconnect"
+  WKOC 22 "Wake on over-current"
+  PHCD 23 "PHY low power suspend" 0:"running" 1:"PHY clock disabled"
+  PFSC 24 "Port force full speed connect"
+  PSPD 27:26 "Port speed" 0:"full speed (12 Mbps)" 1:"low speed (1.5 Mbps)" 2:"high speed (480 Mbps)" 3:"undefined"
+  PTW 28 "Parallel transceiver width"
+  STS 29 "Serial transceiver select"
+  PTS_1 31:30 "Parallel transceiver select" 0:"UTMI/UTMI+" 1:"reserved" 2:"ULPI" 3:"serial/FS"
+reg OTGSC 0x1A4 "On-The-Go Status & Control"
+  VD 0 "VBUS discharge"
+  VC 1 "VBUS charge"
+  OT 3 "OTG termination"
+  DP 4 "Data pulsing"
+  IDPU 5 "ID pull-up"
+  ID 8 "USB ID" 0:"A device" 1:"B device"
+  AVV 9 "A VBUS valid"
+  ASV 10 "A session valid"
+  BSV 11 "B session valid"
+  BSE 12 "B session end"
+  TOG_1MS 13 "1 ms timer toggle"
+  DPS 14 "Data bus pulsing status"
+reg USBMODE 0x1A8 "USB Device Mode"
+  CM 1:0 "Controller mode" 0:"idle" 1:"reserved" 2:"device" 3:"host"
+  ES 2 "Endian select" 0:"little endian" 1:"big endian"
+  SLOM 3 "Setup lockout mode" 0:"on" 1:"off (tripwire)"
+  SDIS 4 "Stream disable"
+reg ENDPTSETUPSTAT 0x1AC "Endpoint Setup Status" fmt=hex
+reg ENDPTPRIME 0x1B0 "Endpoint Prime"
+  PERB 7:0 "Prime RX endpoint buffers" fmt=hex
+  PETB 23:16 "Prime TX endpoint buffers" fmt=hex
+reg ENDPTFLUSH 0x1B4 "Endpoint Flush"
+  FERB 7:0 "Flush RX endpoints" fmt=hex
+  FETB 23:16 "Flush TX endpoints" fmt=hex
+reg ENDPTSTAT 0x1B8 "Endpoint Status"
+  ERBR 7:0 "RX endpoint buffer ready" fmt=hex
+  ETBR 23:16 "TX endpoint buffer ready" fmt=hex
+reg ENDPTCOMPLETE 0x1BC "Endpoint Complete"
+  ERCE 7:0 "RX endpoint complete" fmt=hex
+  ETCE 23:16 "TX endpoint complete" fmt=hex
+reg ENDPTCTRL%d 0x1C0 n=8 "Endpoint Control"
+  RXS 0 "RX endpoint stall"
+  RXD 1 "RX endpoint data sink"
+  RXT 3:2 "RX endpoint type" 0:"control" 1:"isochronous" 2:"bulk" 3:"interrupt"
+  RXI 5 "RX data toggle inhibit"
+  RXR 6 "RX data toggle reset"
+  RXE 7 "RX endpoint enable" 0:"disabled" 1:"enabled"
+  TXS 16 "TX endpoint stall"
+  TXD 17 "TX endpoint data source"
+  TXT 19:18 "TX endpoint type" 0:"control" 1:"isochronous" 2:"bulk" 3:"interrupt"
+  TXI 21 "TX data toggle inhibit"
+  TXR 22 "TX data toggle reset"
+  TXE 23 "TX endpoint enable" 0:"disabled" 1:"enabled"
+end
+
+block USBNC
+reg USB_OTG1_CTRL 0x00 "USB OTG1 Control Register"
+  OVER_CUR_DIS 7 "Disable over-current detection"
+  OVER_CUR_POL 8 "Over-current polarity" 0:"high active" 1:"low active"
+  PWR_POL 9 "Power polarity" 0:"low active" 1:"high active"
+  WIE 10 "Wake-up interrupt enable"
+  WKUP_SW_EN 14 "Software wake-up enable"
+  WKUP_SW 15 "Software wake-up"
+  WKUP_ID_EN 16 "Wake-up on ID change enable"
+  WKUP_VBUS_EN 17 "Wake-up on VBUS change enable"
+  WIR 31 "Wake-up interrupt request"
+reg USB_OTG2_CTRL 0x04 "USB OTG2 Control Register"
+  OVER_CUR_DIS 7 "Disable over-current detection"
+  OVER_CUR_POL 8 "Over-current polarity" 0:"high active" 1:"low active"
+  PWR_POL 9 "Power polarity" 0:"low active" 1:"high active"
+  WIE 10 "Wake-up interrupt enable"
+  WIR 31 "Wake-up interrupt request"
+reg USB_OTG1_PHY_CTRL_0 0x18 "OTG1 UTMI PHY Control 0 Register"
+  UTMI_CLK_VLD 31 "UTMI clock valid" 0:"invalid" 1:"valid"
+reg USB_OTG2_PHY_CTRL_0 0x1C "OTG2 UTMI PHY Control 0 Register"
+  UTMI_CLK_VLD 31 "UTMI clock valid" 0:"invalid" 1:"valid"
+end
+
+block USBPHY
+reg PWD 0x00 "USB PHY Power-Down Register"
+  TXPWDFS 10 "Power down FS drivers"
+  TXPWDIBIAS 11 "Power down TX current bias"
+  TXPWDV2I 12 "Power down TX V-to-I converter"
+  RXPWDENV 17 "Power down RX envelope detector"
+  RXPWD1PT1 18 "Power down RX 1.1 V regulator"
+  RXPWDDIFF 19 "Power down RX differential receiver"
+  RXPWDRX 20 "Power down RX circuits"
+reg TX 0x10 "USB PHY Transmitter Control Register"
+  D_CAL 3:0 "Resistor trimming code" fmt=dec
+  TXCAL45DN 11:8 "DN 45 ohm trim" fmt=dec
+  TXCAL45DP 19:16 "DP 45 ohm trim" fmt=dec
+  USBPHY_TX_EDGECTRL 28:26 "Edge rate control" fmt=dec
+reg RX 0x20 "USB PHY Receiver Control Register"
+  ENVADJ 2:0 "Envelope detector threshold" fmt=dec
+  DISCONADJ 6:4 "Disconnect detector threshold" fmt=dec
+  RXDBYPASS 22 "RX differential receiver bypass"
+reg CTRL 0x30 "USB PHY General Control Register"
+  ENOTG_ID_CHG_IRQ 0 "OTG ID change interrupt enable"
+  ENHOSTDISCONDETECT 1 "Host disconnect detection enable"
+  ENIRQHOSTDISCON 2 "Host disconnect interrupt enable"
+  HOSTDISCONDETECT_IRQ 3 "Host disconnect interrupt"
+  ENDEVPLUGINDETECT 4 "Device plug-in detection enable"
+  DEVPLUGIN_POLARITY 5 "Device plug-in polarity"
+  OTG_ID_CHG_IRQ 6 "OTG ID change interrupt"
+  ENOTGIDDETECT 7 "OTG ID detection enable"
+  RESUMEIRQSTICKY 8 "Resume IRQ sticky"
+  ENIRQRESUMEDETECT 9 "Resume interrupt enable"
+  RESUME_IRQ 10 "Resume interrupt"
+  ENIRQDEVPLUGIN 11 "Device plug-in interrupt enable"
+  DEVPLUGIN_IRQ 12 "Device plug-in interrupt"
+  DATA_ON_LRADC 13 "LRADC data on"
+  ENUTMILEVEL2 14 "UTMI level 2 enable"
+  ENUTMILEVEL3 15 "UTMI level 3 enable"
+  ENIRQWAKEUP 16 "Wake-up interrupt enable"
+  WAKEUP_IRQ 17 "Wake-up interrupt"
+  ENAUTOCLR_CLKGATE 19 "Auto-clear clock gate"
+  ENAUTOCLR_PHY_PWD 20 "Auto-clear PHY power down"
+  ENDPDMCHG_WKUP 21 "DP/DM change wake-up enable"
+  ENIDCHG_WKUP 22 "ID change wake-up enable"
+  ENVBUSCHG_WKUP 23 "VBUS change wake-up enable"
+  FSDLL_RST_EN 24 "FS DLL reset enable"
+  OTG_ID_VALUE 27 "OTG ID value" 0:"A device" 1:"B device"
+  HOST_FORCE_LS_SE0 28 "Host force LS SE0"
+  UTMI_SUSPENDM 29 "UTMI suspend" 0:"suspended" 1:"active"
+  CLKGATE 30 "Gate UTMI clocks" 0:"running" 1:"gated"
+  SFTRST 31 "Soft reset" 0:"normal" 1:"reset"
+reg STATUS 0x40 "USB PHY Status Register"
+  HOSTDISCONDETECT_STATUS 3 "Host disconnect detected"
+  DEVPLUGIN_STATUS 6 "Device plug-in detected" 0:"no" 1:"plugged in"
+  OTGID_STATUS 8 "OTG ID status" 0:"A device" 1:"B device"
+  RESUME_STATUS 10 "Resume status"
+reg DEBUG 0x50 "USB PHY Debug Register"
+  OTGIDPIOLOCK 0 "OTG ID PIO lock"
+  CLKGATE 30 "Debug clock gate" 0:"running" 1:"gated"
+reg DEBUG0_STATUS 0x60 "UTMI Debug Status Register 0"
+  LOOP_BACK_FAIL_COUNT 15:0 "Loopback fail count" fmt=dec
+  UTMI_RXERROR_FAIL_COUNT 25:16 "UTMI RX error count" fmt=dec
+  SQUELCH_COUNT 31:26 "Squelch count" fmt=dec
+reg DEBUG1 0x70 "UTMI Debug Status Register 1"
+reg VERSION 0x80 "UTMI RTL Version"
+  STEP 15:0 "Step" fmt=dec
+  MINOR 23:16 "Minor" fmt=dec
+  MAJOR 31:24 "Major" fmt=dec
+end
+
+########################################################################
+# ENET - 10/100 Ethernet MAC (UL/ULL)
+########################################################################
+block ENET
+reg EIR 0x004 "Interrupt Event Register (write 1 to clear)"
+  TS_TIMER 15 "Timestamp timer"
+  TS_AVAIL 16 "Transmit timestamp available"
+  WAKEUP 17 "Node wakeup request"
+  PLR 18 "Payload receive error"
+  UN 19 "Transmit FIFO underrun"
+  RL 20 "Collision retry limit"
+  LC 21 "Late collision"
+  EBERR 22 "Ethernet bus error"
+  MII 23 "MII interrupt (MDIO done)"
+  RXB 24 "Receive buffer interrupt"
+  RXF 25 "Receive frame interrupt"
+  TXB 26 "Transmit buffer interrupt"
+  TXF 27 "Transmit frame interrupt"
+  GRA 28 "Graceful stop complete"
+  BABT 29 "Babbling transmit error"
+  BABR 30 "Babbling receive error"
+reg EIMR 0x008 "Interrupt Mask Register" fmt=hex
+reg RDAR 0x010 "Receive Descriptor Active Register"
+  RDAR 24 "Receive descriptor active"
+reg TDAR 0x014 "Transmit Descriptor Active Register"
+  TDAR 24 "Transmit descriptor active"
+reg ECR 0x024 "Ethernet Control Register"
+  RESET 0 "Ethernet MAC reset"
+  ETHEREN 1 "Ethernet enable" 0:"disabled" 1:"enabled"
+  MAGICEN 2 "Magic packet detection enable"
+  SLEEP 3 "Sleep mode"
+  EN1588 4 "Enhanced frame (1588) enable"
+  DBGEN 6 "Debug enable"
+  DBSWP 8 "Descriptor byte swapping" 0:"big endian" 1:"little endian"
+reg MMFR 0x040 "MII Management Frame Register (last MDIO frame)"
+  DATA 15:0 "Management frame data" fmt=hex
+  TA 17:16 "Turn around" fmt=dec
+  RA 22:18 "PHY register address" fmt=dec
+  PA 27:23 "PHY address" fmt=dec
+  OP 29:28 "Operation code" 0:"write (non-MII)" 1:"write" 2:"read" 3:"read (non-MII)"
+  ST 31:30 "Start of frame delimiter" fmt=dec
+reg MSCR 0x044 "MII Speed Control Register"
+  MII_SPEED 6:1 "MDC frequency divider" fmt=dec
+  DIS_PRE 7 "Disable preamble"
+  HOLDTIME 10:8 "MDIO hold time" fmt=dec
+reg MIBC 0x064 "MIB Control Register"
+  MIB_CLEAR 29 "MIB clear"
+  MIB_IDLE 30 "MIB idle"
+  MIB_DIS 31 "MIB disable"
+reg RCR 0x084 "Receive Control Register"
+  LOOP 0 "Internal loopback"
+  DRT 1 "Disable receive on transmit"
+  MII_MODE 2 "Media independent interface mode"
+  PROM 3 "Promiscuous mode" 0:"disabled" 1:"enabled"
+  BC_REJ 4 "Broadcast frame reject"
+  FCE 5 "Flow control enable"
+  RMII_MODE 8 "RMII mode" 0:"MII" 1:"RMII"
+  RMII_10T 9 "RMII speed" 0:"100 Mbps" 1:"10 Mbps"
+  PADEN 12 "Remove receive padding"
+  PAUFWD 13 "Forward pause frames"
+  CRCFWD 14 "Strip CRC"
+  CFEN 15 "MAC control frame enable"
+  MAX_FL 29:16 "Maximum frame length" fmt=dec
+  NLC 30 "Payload length check disable"
+  GRS 31 "Graceful receive stopped"
+reg TCR 0x0C4 "Transmit Control Register"
+  GTS 0 "Graceful transmit stop"
+  FDEN 2 "Full duplex enable" 0:"half duplex" 1:"full duplex"
+  TFC_PAUSE 3 "Transmit frame control pause"
+  RFC_PAUSE 4 "Receive frame control pause"
+  ADDSEL 7:5 "Source MAC address select" fmt=dec
+  ADDINS 8 "Set MAC address on transmit"
+  CRCFWD 9 "Forward frame from application with CRC"
+reg PALR 0x0E4 "Physical Address Lower Register" fmt=hex
+reg PAUR 0x0E8 "Physical Address Upper Register"
+  TYPE 15:0 "Type field in PAUSE frames" fmt=hex
+  PADDR2 31:16 "MAC address bytes 4-5" fmt=hex
+reg OPD 0x0EC "Opcode/Pause Duration Register"
+reg IAUR 0x118 "Descriptor Individual Upper Address Register" fmt=hex
+reg IALR 0x11C "Descriptor Individual Lower Address Register" fmt=hex
+reg GAUR 0x120 "Descriptor Group Upper Address Register" fmt=hex
+reg GALR 0x124 "Descriptor Group Lower Address Register" fmt=hex
+reg TFWR 0x144 "Transmit FIFO Watermark Register"
+  TFWR 5:0 "Transmit FIFO write (x 64 bytes)" fmt=dec
+  STRFWD 8 "Store and forward enable"
+reg RDSR 0x180 "Receive Descriptor Ring Start Register" fmt=hex
+reg TDSR 0x184 "Transmit Buffer Descriptor Ring Start Register" fmt=hex
+reg MRBR 0x188 "Maximum Receive Buffer Size Register"
+  R_BUF_SIZE 13:4 "Receive buffer size (x 16 bytes)" fmt=dec
+reg RSFL 0x190 "Receive FIFO Section Full Threshold" fmt=dec
+reg RSEM 0x194 "Receive FIFO Section Empty Threshold" fmt=dec
+reg RAEM 0x198 "Receive FIFO Almost Empty Threshold" fmt=dec
+reg RAFL 0x19C "Receive FIFO Almost Full Threshold" fmt=dec
+reg TSEM 0x1A0 "Transmit FIFO Section Empty Threshold" fmt=dec
+reg TAEM 0x1A4 "Transmit FIFO Almost Empty Threshold" fmt=dec
+reg TAFL 0x1A8 "Transmit FIFO Almost Full Threshold" fmt=dec
+reg TIPG 0x1AC "Transmit Inter-Packet Gap" fmt=dec
+reg FTRL 0x1B0 "Frame Truncation Length" fmt=dec
+reg TACC 0x1C0 "Transmit Accelerator Function Configuration"
+reg RACC 0x1C4 "Receive Accelerator Function Configuration"
+reg RMON_T_PACKETS 0x204 "Tx packet count statistic (live)" fmt=dec
+reg RMON_T_CRC_ALIGN 0x210 "Tx packets with CRC/align error" fmt=dec
+reg RMON_T_OCTETS 0x224 "Tx octets (live)" fmt=dec
+reg IEEE_T_FRAME_OK 0x24C "Frames transmitted OK" fmt=dec
+reg RMON_R_PACKETS 0x284 "Rx packet count statistic (live)" fmt=dec
+reg RMON_R_CRC_ALIGN 0x290 "Rx packets with CRC/align error" fmt=dec
+reg RMON_R_OCTETS 0x2C4 "Rx octets (live)" fmt=dec
+reg IEEE_R_DROP 0x2C8 "Frames not counted correctly (dropped)" fmt=dec
+reg IEEE_R_FRAME_OK 0x2CC "Frames received OK" fmt=dec
+end
+
+########################################################################
+# ADC
+########################################################################
+block ADC
+reg HC0 0x00 "Control register for hardware triggers 0"
+  ADCH 4:0 "Input channel select" 31:"conversion disabled" 16:"reserved" 25:"VREFSH (internal reference)" 24:"reserved"
+  AIEN 7 "Conversion complete interrupt enable"
+reg HS 0x08 "Status register for hardware triggers"
+  COCO0 0 "Conversion complete flag" 0:"not complete" 1:"complete"
+reg R0 0x0C skip="Reading the data result register clears the COCO0 conversion complete flag" "Data result register 0"
+reg CFG 0x44 "Configuration register"
+  ADICLK 1:0 "Input clock select" 0:"IPG" 1:"IPG / 2" 2:"reserved" 3:"ADACK (async)"
+  MODE 3:2 "Conversion resolution" 0:"8-bit" 1:"10-bit" 2:"12-bit" 3:"reserved"
+  ADLSMP 4 "Long sample time"
+  ADIV 6:5 "Clock divide" 0:"/1" 1:"/2" 2:"/4" 3:"/8"
+  ADLPC 7 "Low power configuration"
+  ADSTS 9:8 "Sample time duration" fmt=dec
+  ADHSC 10 "High speed configuration"
+  REFSEL 12:11 "Voltage reference" 0:"VREFH/VREFL" 1:"reserved" 2:"reserved" 3:"reserved"
+  ADTRG 13 "Trigger select" 0:"software" 1:"hardware"
+  AVGS 15:14 "Hardware average" 0:"4 samples" 1:"8 samples" 2:"16 samples" 3:"32 samples"
+  OVWREN 16 "Data overwrite enable"
+reg GC 0x48 "General control register"
+  ADACKEN 0 "Async clock output enable"
+  DMAEN 1 "DMA enable"
+  ACREN 2 "Compare function range enable"
+  ACFGT 3 "Compare function greater than"
+  ACFE 4 "Compare function enable"
+  AVGE 5 "Hardware average enable"
+  ADCO 6 "Continuous conversion" 0:"single" 1:"continuous"
+  CAL 7 "Calibration in progress"
+reg GS 0x4C "General status register"
+  ADACT 0 "Conversion active" 0:"idle" 1:"converting"
+  CALF 1 "Calibration failed" 0:"OK" 1:"failed"
+  AWKST 2 "Asynchronous wakeup interrupt status"
+reg CV 0x50 "Compare value register"
+  CV1 11:0 "Compare value 1" fmt=dec
+  CV2 27:16 "Compare value 2" fmt=dec
+reg OFS 0x54 "Offset correction value register"
+  OFS 11:0 "Offset value" fmt=dec
+  SIGN 12 "Offset sign" 0:"positive" 1:"negative"
+reg CAL 0x58 "Calibration value register"
+  CAL_CODE 3:0 "Calibration result" fmt=dec
+end
+
+########################################################################
+# PWM
+########################################################################
+block PWM
+reg PWMCR 0x00 "PWM Control Register"
+  EN 0 "PWM enable" 0:"disabled" 1:"enabled"
+  REPEAT 2:1 "Sample repeat" 0:"once" 1:"twice" 2:"four times" 3:"eight times"
+  SWR 3 "Software reset"
+  PRESCALER 15:4 "Counter clock prescaler" fmt=div
+  CLKSRC 17:16 "Clock source" 0:"off" 1:"ipg_clk" 2:"ipg_clk_highfreq" 3:"ipg_clk_32k"
+  POUTC 19:18 "Output configuration" 0:"set at rollover, clear at compare" 1:"clear at rollover, set at compare" 2:"disconnected" 3:"disconnected"
+  HCTR 20 "Half-word data swap"
+  BCTR 21 "Byte data swap"
+  DBGEN 22 "Run in debug mode"
+  WAITEN 23 "Run in WAIT mode"
+  DOZEN 24 "Run in DOZE mode"
+  STOPEN 25 "Run in STOP mode"
+  FWM 27:26 "FIFO water mark" 0:"1 slot" 1:"2 slots" 2:"3 slots" 3:"4 slots"
+reg PWMSR 0x04 "PWM Status Register"
+  FIFOAV 2:0 "FIFO samples available" fmt=dec
+  FE 3 "FIFO empty"
+  ROV 4 "Roll-over event"
+  CMP 5 "Compare event"
+  FWE 6 "FIFO write error"
+reg PWMIR 0x08 "PWM Interrupt Register"
+  FIE 0 "FIFO empty interrupt enable"
+  RIE 1 "Roll-over interrupt enable"
+  CIE 2 "Compare interrupt enable"
+reg PWMSAR 0x0C skip="Sample register is backed by the sample FIFO; not read" "PWM Sample Register"
+reg PWMPR 0x10 "PWM Period Register"
+  PERIOD 15:0 "Period (counter clocks + 2)" fmt=dec
+reg PWMCNR 0x14 "PWM Counter Register (live)"
+  COUNT 15:0 "Counter value" fmt=dec
+end
+
+
+########################################################################
+# Peripheral instances
+########################################################################
+
+periph GPIO1 0x0209C000 GPIO group="GPIO" gate=CCGR1.CG13 "General Purpose I/O 1"
+periph GPIO2 0x020A0000 GPIO group="GPIO" gate=CCGR0.CG15 "General Purpose I/O 2"
+periph GPIO3 0x020A4000 GPIO group="GPIO" gate=CCGR2.CG13 "General Purpose I/O 3"
+periph GPIO4 0x020A8000 GPIO group="GPIO" gate=CCGR3.CG6 "General Purpose I/O 4"
+periph GPIO5 0x020AC000 GPIO group="GPIO" gate=CCGR1.CG15 "General Purpose I/O 5"
+
+periph UART1 0x02020000 UART group="Serial" gate=CCGR5.CG12 "UART 1"
+periph UART2 0x021E8000 UART group="Serial" gate=CCGR0.CG14 "UART 2"
+periph UART3 0x021EC000 UART group="Serial" gate=CCGR1.CG5 "UART 3"
+periph UART4 0x021F0000 UART group="Serial" gate=CCGR1.CG12 "UART 4"
+periph UART5 0x021F4000 UART group="Serial" gate=CCGR3.CG1 fam=UL,ULL "UART 5"
+periph UART6 0x021FC000 UART group="Serial" gate=CCGR3.CG3 fam=UL,ULL "UART 6"
+periph UART7 0x02018000 UART group="Serial" gate=CCGR5.CG13 fam=UL,ULL "UART 7"
+periph UART8 0x02024000 UART group="Serial" gate=CCGR6.CG7 fam=UL,ULL "UART 8"
+
+# I2C2 gate: CG4 per reference manual, CG5 used by TamaGo; both must be on.
+periph I2C1 0x021A0000 I2C group="Serial" gate=CCGR2.CG3 "I2C controller 1"
+periph I2C2 0x021A4000 I2C group="Serial" gate=CCGR2.CG4,CCGR2.CG5 "I2C controller 2"
+periph I2C3 0x021A8000 I2C group="Serial" gate=CCGR2.CG5 fam=UL,ULL "I2C controller 3"
+periph I2C4 0x021F8000 I2C group="Serial" gate=CCGR6.CG12 fam=UL,ULL "I2C controller 4"
+
+periph ECSPI1 0x02008000 ECSPI group="Serial" gate=CCGR1.CG0 "Enhanced Configurable SPI 1"
+periph ECSPI2 0x0200C000 ECSPI group="Serial" gate=CCGR1.CG1 "Enhanced Configurable SPI 2"
+periph ECSPI3 0x02010000 ECSPI group="Serial" gate=CCGR1.CG2 fam=UL,ULL "Enhanced Configurable SPI 3"
+periph ECSPI4 0x02014000 ECSPI group="Serial" gate=CCGR1.CG3 fam=UL,ULL "Enhanced Configurable SPI 4"
+
+periph GPT1 0x02098000 GPT group="Timers" gate=CCGR1.CG10,CCGR1.CG11 "General Purpose Timer 1"
+periph GPT2 0x020E8000 GPT group="Timers" gate=CCGR0.CG12,CCGR0.CG13 "General Purpose Timer 2"
+periph EPIT1 0x020D0000 EPIT group="Timers" gate=CCGR1.CG6 "Enhanced Periodic Interrupt Timer 1"
+periph EPIT2 0x020D4000 EPIT group="Timers" gate=CCGR1.CG7 "Enhanced Periodic Interrupt Timer 2"
+periph WDOG1 0x020BC000 WDOG group="Timers" gate=CCGR3.CG8 "Watchdog Timer 1"
+periph WDOG2 0x020C0000 WDOG group="Timers" gate=CCGR5.CG5 "Watchdog Timer 2 (TrustZone)"
+periph WDOG3 0x021E4000 WDOG group="Timers" gate=CCGR6.CG10 "Watchdog Timer 3"
+periph PWM1 0x02080000 PWM group="Timers" gate=CCGR4.CG8 "Pulse Width Modulation 1"
+periph PWM2 0x02084000 PWM group="Timers" gate=CCGR4.CG9 "Pulse Width Modulation 2"
+periph PWM3 0x02088000 PWM group="Timers" gate=CCGR4.CG10 fam=UL,ULL "Pulse Width Modulation 3"
+periph PWM4 0x0208C000 PWM group="Timers" gate=CCGR4.CG11 fam=UL,ULL "Pulse Width Modulation 4"
+
+periph USDHC1 0x02190000 USDHC group="Storage" gate=CCGR6.CG1 "Ultra Secured Digital Host Controller 1"
+periph USDHC2 0x02194000 USDHC group="Storage" gate=CCGR6.CG2 "Ultra Secured Digital Host Controller 2"
+
+periph USB1 0x02184000 USB group="USB" gate=CCGR6.CG0 "USB OTG1 controller"
+periph USB2 0x02184200 USB group="USB" gate=CCGR6.CG0 "USB OTG2 controller"
+periph USBNC 0x02184800 USBNC emu=no group="USB" gate=CCGR6.CG0 "USB non-core registers"
+periph USBPHY1 0x020C9000 USBPHY group="USB" "USB OTG1 PHY"
+periph USBPHY2 0x020CA000 USBPHY group="USB" "USB OTG2 PHY"
+
+periph ENET1 0x02188000 ENET group="Ethernet" gate=CCGR0.CG6 fam=UL,ULL "10/100 Ethernet MAC 1"
+periph ENET2 0x020B4000 ENET group="Ethernet" gate=CCGR0.CG6 fam=UL,ULL "10/100 Ethernet MAC 2"
+
+periph ADC1 0x02198000 ADC group="Analog" gate=CCGR1.CG8 fam=UL,ULL "Analog-to-Digital Converter 1"

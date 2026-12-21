@@ -1,0 +1,358 @@
+# i.MX6UL/ULL/ULZ register database - security, OTP, interrupts
+
+
+########################################################################
+# OCOTP - On-Chip OTP controller and fuse shadow registers
+########################################################################
+block OCOTP
+reg CTRL 0x000 "OTP Controller Control Register"
+  ADDR 6:0 "OTP write/read address" fmt=hex
+  BUSY 8 "OTP controller busy" 0:"idle" 1:"busy"
+  ERROR 9 "Error flag (locked region access / write in progress)" 0:"no error" 1:"error"
+  RELOAD_SHADOWS 10 "Reload shadow registers request"
+  WR_UNLOCK 31:16 "Write unlock key (0x3E77 to unlock)" fmt=hex
+reg TIMING 0x010 "OTP Controller Timing Register"
+  STROBE_PROG 11:0 "Program strobe period" fmt=dec
+  RELAX 15:12 "Relax time" fmt=dec
+  STROBE_READ 21:16 "Read strobe period" fmt=dec
+  WAIT 27:22 "Wait time" fmt=dec
+reg DATA 0x020 "OTP Controller Write Data Register"
+reg READ_CTRL 0x030 "OTP Controller Read Control Register"
+  READ_FUSE 0 "Direct fuse read request"
+reg READ_FUSE_DATA 0x040 "OTP Controller Read Data Register (last direct read)"
+reg SW_STICKY 0x050 "Sticky bit register"
+  SRK_REVOKE_LOCK 1 "SRK revoke lock"
+  FIELD_RETURN_LOCK 2 "Field return lock"
+  BLOCK_ROM_PART 3 "Block ROM part"
+  JTAG_BLOCK_RELEASE 4 "JTAG block release"
+reg SCS 0x060 "Software Controllable Signals Register"
+  HAB_JDE 0 "HAB JTAG debug enable"
+  SPARE 30:1 "Spare"
+  LOCK 31 "Lock SCS register"
+reg VERSION 0x090 "OTP Controller Version Register"
+  STEP 15:0 "Step" fmt=dec
+  MINOR 23:16 "Minor version" fmt=dec
+  MAJOR 31:24 "Major version" fmt=dec
+reg LOCK 0x400 "Fuse shadow: LOCK (bank 0 word 0)"
+  TESTER 1:0 "Tester fuses lock"
+  BOOT_CFG 3:2 "Boot configuration fuses lock"
+  MEM_TRIM 5:4 "Memory trim fuses lock"
+  SJC_RESP 6 "SJC response lock"
+  MAC_ADDR 9:8 "MAC address lock"
+  GP1 11:10 "GP1 lock"
+  GP2 13:12 "GP2 lock"
+  SRK 14 "SRK hash lock" 0:"unlocked" 1:"locked"
+  OTPMK 16 "OTPMK lock" 0:"unlocked" 1:"locked"
+  ANALOG 19:18 "Analog fuses lock"
+  MISC_CONF 22 "MISC_CONF lock"
+  FIELD_RETURN 23 "Field return lock"
+reg CFG0 0x410 "Fuse shadow: CFG0 - Unique ID (low)"
+reg CFG1 0x420 "Fuse shadow: CFG1 - Unique ID (high)"
+reg CFG2 0x430 "Fuse shadow: CFG2"
+reg CFG3 0x440 "Fuse shadow: CFG3 (configuration / manufacturing)"
+  SPEED_GRADING 17:16 "Maximum ARM speed grading" 0:"528 MHz" 1:"reserved" 2:"696 MHz (UL) / 792 MHz (ULL)" 3:"900 MHz (ULL)"
+  BEE_UNAVAILABLE 25 "BEE unavailable (UL)" 0:"available" 1:"unavailable"
+reg CFG4 0x450 "Fuse shadow: CFG4 (BOOT_CFG)"
+reg CFG5 0x460 "Fuse shadow: CFG5 (BOOT_CFG / security)"
+  SEC_CONFIG 1 "SEC_CONFIG[1] fuse" 0:"Open" 1:"Closed"
+  DIR_BT_DIS 3 "Direct boot disable"
+  BT_FUSE_SEL 4 "Boot fuse select" 0:"use pins" 1:"use fuses"
+  ULZ 6 "Device is i.MX6ULZ (on ULL family)" 0:"no" 1:"yes"
+  SJC_DISABLE 20 "Secure JTAG controller disable" 0:"enabled" 1:"disabled"
+  JTAG_SMODE 23:22 "JTAG security mode" 0:"JTAG enabled" 1:"secure JTAG" 2:"reserved" 3:"no debug"
+reg CFG6 0x470 "Fuse shadow: CFG6"
+reg MEM0 0x480 "Fuse shadow: MEM0 (memory trim)"
+reg MEM1 0x490 "Fuse shadow: MEM1 (memory trim)"
+reg MEM2 0x4A0 "Fuse shadow: MEM2 (memory trim)"
+reg MEM3 0x4B0 "Fuse shadow: MEM3 (memory trim)"
+reg MEM4 0x4C0 "Fuse shadow: MEM4 (memory trim)"
+reg ANA0 0x4D0 "Fuse shadow: ANA0 (analog trim)"
+reg ANA1 0x4E0 "Fuse shadow: ANA1 (temperature sensor calibration)"
+  HOT_TEMP 7:0 "Hot calibration temperature (degrees C)" fmt=dec
+  HOT_COUNT 19:8 "Sensor count at hot temperature" fmt=dec
+  ROOM_COUNT 31:20 "Sensor count at 25 degrees C" fmt=dec
+reg ANA2 0x4F0 "Fuse shadow: ANA2 (analog trim)"
+reg OTPMK%d 0x500 n=8 stride=0x10 skip="OTPMK shadow registers are read-locked; reading sets OCOTP_CTRL[ERROR]" "Fuse shadow: OTP master key"
+reg SRK%d 0x580 n=8 stride=0x10 "Fuse shadow: SRK hash word (HAB public key table hash)"
+reg SJC_RESP%d 0x600 n=2 stride=0x10 skip="Secure JTAG response key is read-locked and secret" "Fuse shadow: SJC response"
+reg MAC0 0x620 "Fuse shadow: MAC0 (ENET1 MAC address low)"
+reg MAC1 0x630 "Fuse shadow: MAC1 (ENET1 high / ENET2 low)"
+reg MAC2 0x640 "Fuse shadow: MAC2 (ENET2 MAC address high)"
+reg GP1 0x660 "Fuse shadow: GP1 (general purpose, user defined)"
+reg GP2 0x670 "Fuse shadow: GP2 (general purpose, user defined)"
+end
+
+########################################################################
+# CSU - Central Security Unit
+########################################################################
+block CSU
+reg CSL%d 0x000 n=40 "Config Security Level register (two peripheral slots)"
+  SUR_S1 0 "Slave 1: secure user read"
+  SSR_S1 1 "Slave 1: secure supervisor read"
+  NUR_S1 2 "Slave 1: non-secure user read"
+  NSR_S1 3 "Slave 1: non-secure supervisor read"
+  SUW_S1 4 "Slave 1: secure user write"
+  SSW_S1 5 "Slave 1: secure supervisor write"
+  NUW_S1 6 "Slave 1: non-secure user write"
+  NSW_S1 7 "Slave 1: non-secure supervisor write"
+  LOCK_S1 8 "Slave 1: lock" 0:"unlocked" 1:"locked"
+  SUR_S2 16 "Slave 2: secure user read"
+  SSR_S2 17 "Slave 2: secure supervisor read"
+  NUR_S2 18 "Slave 2: non-secure user read"
+  NSR_S2 19 "Slave 2: non-secure supervisor read"
+  SUW_S2 20 "Slave 2: secure user write"
+  SSW_S2 21 "Slave 2: secure supervisor write"
+  NUW_S2 22 "Slave 2: non-secure user write"
+  NSW_S2 23 "Slave 2: non-secure supervisor write"
+  LOCK_S2 24 "Slave 2: lock" 0:"unlocked" 1:"locked"
+reg HP0 0x200 "HP0 register (master privilege overrides)"
+reg SA 0x218 "Secure access register (master security overrides)"
+reg HPCONTROL0 0x358 "HPCONTROL0 register"
+end
+
+########################################################################
+# TZASC - TrustZone Address Space Controller (TZC-380)
+########################################################################
+block TZASC
+reg CONFIGURATION 0x000 "Configuration Register"
+  NO_OF_REGIONS 3:0 "Number of regions (+1)" fmt=div
+  ADDRESS_WIDTH 13:8 "Address width (+1)" fmt=div
+reg ACTION 0x004 "Action Register"
+  REACTION_VALUE 1:0 "Reaction on denied access" 0:"OKAY + no IRQ" 1:"OKAY + IRQ" 2:"DECERR + no IRQ" 3:"DECERR + IRQ"
+reg LOCKDOWN_RANGE 0x008 "Lockdown Range Register"
+  NO_OF_REGIONS 3:0 "Number of locked regions" fmt=dec
+  ENABLE 31 "Lockdown range enable"
+reg LOCKDOWN_SELECT 0x00C "Lockdown Select Register"
+  REGION_REGISTER 0 "Lock region registers"
+  SECURITY_INV_EN 1 "Lock security inversion"
+  SPECULATION_CTRL 2 "Lock speculation control"
+reg INT_STATUS 0x010 "Interrupt Status Register"
+  STATUS 0 "Interrupt pending" 0:"no" 1:"yes"
+  OVERRUN 1 "Overrun" 0:"no" 1:"yes"
+reg FAIL_ADDRESS_LOW 0x020 "Fail Address Low Register"
+reg FAIL_ADDRESS_HIGH 0x024 "Fail Address High Register"
+reg FAIL_CONTROL 0x028 "Fail Control Register"
+  PRIVILEGED 21 "Failed access privilege" 0:"unprivileged" 1:"privileged"
+  NON_SECURE 22 "Failed access security" 0:"secure" 1:"non-secure"
+  DIRECTION 24 "Failed access direction" 0:"read" 1:"write"
+reg FAIL_ID 0x02C "Fail ID Register"
+reg SPECULATION_CONTROL 0x030 "Speculation Control Register"
+reg SECURITY_INVERSION_EN 0x034 "Security Inversion Enable Register"
+reg REGION_SETUP_LOW_%d 0x100 n=16 stride=0x10 "Region Setup Low Register"
+reg REGION_SETUP_HIGH_%d 0x104 n=16 stride=0x10 "Region Setup High Register"
+reg REGION_ATTRIBUTES_%d 0x108 n=16 stride=0x10 "Region Attributes Register"
+  EN 0 "Region enable" 0:"disabled" 1:"enabled"
+  SIZE 6:1 "Region size (2^(SIZE+1) bytes)" fmt=dec
+  SUBREGION_DISABLE 15:8 "Sub-region disable mask" fmt=hex
+  SP 31:28 "Security permissions" 0:"no access" 4:"S read" 8:"S write" 12:"S rw" 15:"S rw + NS rw" 14:"S rw + NS write" 13:"S rw + NS read"
+reg ITCRG 0xE00 "Integration Test Control Register"
+reg PERIPH_ID_0 0xFE0 "Peripheral ID 0" fmt=hex
+reg PERIPH_ID_1 0xFE4 "Peripheral ID 1" fmt=hex
+reg PERIPH_ID_2 0xFE8 "Peripheral ID 2" fmt=hex
+reg PERIPH_ID_3 0xFEC "Peripheral ID 3" fmt=hex
+end
+
+########################################################################
+# DCP - Data Co-Processor (ULL/ULZ)
+########################################################################
+block DCP
+reg CTRL 0x000 "DCP control register 0"
+  CHANNEL_INTERRUPT_ENABLE 7:0 "Per-channel interrupt enable" fmt=hex
+  ENABLE_CONTEXT_SWITCHING 21 "Context switching enable"
+  ENABLE_CONTEXT_CACHING 22 "Context caching enable"
+  GATHER_RESIDUAL_WRITES 23 "Gather residual writes"
+  PRESENT_SHA 28 "SHA hashing present" 0:"absent" 1:"present"
+  PRESENT_CRYPTO 29 "Crypto present" 0:"absent" 1:"present"
+  CLKGATE 30 "Clock gate" 0:"running" 1:"gated"
+  SFTRST 31 "Soft reset" 0:"normal" 1:"reset"
+reg STAT 0x010 "DCP status register"
+  IRQ 3:0 "Channel interrupt pending" fmt=hex
+  READY_CHANNELS 23:16 "Channels ready" fmt=hex
+  CUR_CHANNEL 27:24 "Current channel" 0:"none" 1:"ch0" 2:"ch1" 3:"ch2" 4:"ch3"
+  OTP_KEY_READY 28 "OTP key loaded" 0:"not ready" 1:"ready"
+reg CHANNELCTRL 0x020 "DCP channel control register"
+  ENABLE_CHANNEL 7:0 "Enabled channels" fmt=hex
+  HIGH_PRIORITY_CHANNEL 15:8 "High priority channels" fmt=hex
+  CH0_IRQ_MERGED 16 "Channel 0 IRQ merged with CSC"
+reg CAPABILITY0 0x030 "DCP capability 0 register"
+  NUM_KEYS 7:0 "Number of key slots" fmt=dec
+  NUM_CHANNELS 11:8 "Number of channels" fmt=dec
+  DISABLE_UNIQUE_KEY 29 "Unique key disabled" 0:"enabled" 1:"disabled"
+  DISABLE_DECRYPT 31 "Decryption disabled" 0:"enabled" 1:"disabled"
+reg CAPABILITY1 0x040 "DCP capability 1 register"
+  CIPHER_ALGORITHMS 15:0 "Supported ciphers (bit0 = AES-128)" fmt=hex
+  HASH_ALGORITHMS 31:16 "Supported hashes (bit0 SHA1, bit1 CRC32, bit2 SHA256)" fmt=hex
+reg CONTEXT 0x050 "DCP context buffer pointer"
+reg KEY 0x060 "DCP key index"
+  SUBWORD 1:0 "Key subword pointer" fmt=dec
+  INDEX 5:4 "Key index" fmt=dec
+reg KEYDATA 0x070 skip="Key data port: access auto-increments the key subword pointer" "DCP key data"
+reg PACKET%d 0x080 n=7 stride=0x10 start=0 "DCP work packet word (current descriptor)"
+reg CH%dCMDPTR 0x100 n=4 stride=0x40 "DCP channel command pointer address register"
+reg CH%dSEMA 0x110 n=4 stride=0x40 "DCP channel semaphore register"
+  INCREMENT 7:0 "Increment (write only)"
+  VALUE 23:16 "Semaphore value" fmt=dec
+reg CH%dSTAT 0x120 n=4 stride=0x40 "DCP channel status register"
+  HASH_MISMATCH 1 "Hash mismatch"
+  ERROR_SETUP 2 "Setup error"
+  ERROR_PACKET 3 "Packet error"
+  ERROR_SRC 4 "Source buffer error"
+  ERROR_DST 5 "Destination buffer error"
+  ERROR_PAGEFAULT 6 "Page fault"
+  ERROR_CODE 23:16 "Error code" fmt=hex
+  TAG 31:24 "Tag of last packet" fmt=hex
+reg CH%dOPTS 0x130 n=4 stride=0x40 "DCP channel options register"
+reg DBGSELECT 0x400 "DCP debug select register"
+reg DBGDATA 0x410 skip="Debug data port contents depend on DBGSELECT; not read" "DCP debug status register"
+reg PAGETABLE 0x420 "DCP page table register"
+  ENABLE 0 "Page table enable"
+  FLUSH 1 "Page table flush"
+  BASE 31:2 "Page table base address" fmt=hex
+reg VERSION 0x430 "DCP version register"
+  STEP 15:0 "Step" fmt=dec
+  MINOR 23:16 "Minor" fmt=dec
+  MAJOR 31:24 "Major" fmt=dec
+end
+
+########################################################################
+# RNGB - True Random Number Generator (ULL/ULZ)
+########################################################################
+block RNGB
+reg VER 0x00 "RNGB Version ID Register"
+  MINOR 7:0 "Minor version" fmt=dec
+  MAJOR 15:8 "Major version" fmt=dec
+  TYPE 31:28 "Random number generator type" 0:"RNGA" 1:"RNGB" 2:"RNGC"
+reg CMD 0x04 "RNGB Command Register"
+  ST 0 "Self test"
+  GS 1 "Generate seed"
+  CI 4 "Clear interrupt"
+  CE 5 "Clear error"
+  SR 6 "Software reset"
+reg CR 0x08 "RNGB Control Register"
+  FUFMOD 1:0 "FIFO underflow response" 0:"return zeros + error" 2:"bus error" 3:"bus error + interrupt"
+  AR 4 "Auto-reseed" 0:"disabled" 1:"enabled"
+  MASKDONE 5 "Mask done interrupt"
+  MASKERR 6 "Mask error interrupt"
+reg SR 0x0C "RNGB Status Register"
+  SEC_STATE 0 "Security violation state"
+  BUSY 1 "Busy" 0:"idle" 1:"busy"
+  SLP 2 "Sleep" 0:"awake" 1:"sleeping"
+  RS 3 "Reseed needed" 0:"no" 1:"yes"
+  STDN 4 "Self test done" 0:"no" 1:"yes"
+  SDN 5 "Seed done" 0:"no" 1:"yes"
+  NSDN 6 "New seed done"
+  FIFO_LVL 11:8 "FIFO level (words available)" fmt=dec
+  FIFO_SIZE 15:12 "FIFO size (words)" fmt=dec
+  ERR 16 "Error" 0:"no" 1:"yes"
+  ST_PF 23:21 "Self test pass/fail" fmt=hex
+  STATPF 31:24 "Statistical test pass/fail" fmt=hex
+reg ESR 0x10 "RNGB Error Status Register"
+  LFE 0 "Linear feedback shift register error"
+  OSCE 1 "Oscillator error"
+  STE 2 "Self test error"
+  SATE 3 "Statistical test error"
+  FUFE 4 "FIFO underflow error"
+reg OUT 0x14 skip="Output FIFO: reading consumes random data" "RNGB Output FIFO"
+end
+
+########################################################################
+# CAAM - Cryptographic Acceleration and Assurance Module (UL)
+########################################################################
+block CAAM
+reg MCFGR 0x004 "Master Configuration Register"
+reg SCFGR 0x00C "Security Configuration Register"
+  PRIBLOB 1:0 "Private blob type" 0:"normal" 1:"private secure boot" 2:"private provisioning type 1" 3:"private provisioning type 2"
+  RNGSH0 9 "RNG state handle 0 prohibits non-deterministic"
+  RANDDPAR 8 "Random differential power analysis resistance"
+reg JRSTARTR 0x05C "Job Ring Start Register"
+  START_JR0 0 "Job ring 0 started"
+  START_JR1 1 "Job ring 1 started"
+  START_JR2 2 "Job ring 2 started"
+reg RTMCTL 0x600 "RNG TRNG Miscellaneous Control Register"
+  SAMP_MODE 1:0 "Sample mode" 0:"von Neumann data" 1:"raw data" 2:"von Neumann + raw" 3:"undefined"
+  OSC_DIV 3:2 "Oscillator divide" 0:"/1" 1:"/2" 2:"/4" 3:"/8"
+  TRNG_ACC 5 "TRNG access mode"
+  RST_DEF 6 "Reset defaults"
+  FOR_SCLK 7 "Force system clock"
+  FCT_FAIL 8 "Frequency count fail"
+  FCT_VAL 9 "Frequency count valid"
+  ENT_VAL 10 "Entropy valid" 0:"no" 1:"yes"
+  TST_OUT 11 "Test point inside ring oscillator"
+  ERR 12 "Error"
+  TSTOP_OK 13 "TRNG oscillator stopped OK"
+  PRGM 16 "Program mode" 0:"run mode" 1:"program mode"
+reg RTENT%d 0x640 n=16 skip="TRNG entropy registers: reading consumes entropy and restarts generation" "RNG TRNG Entropy Read Register"
+reg CAAMVID_MS 0xFF8 "CAAM Version ID Register, most-significant half"
+  MIN_REV 7:0 "Minor revision" fmt=dec
+  MAJ_REV 15:8 "Major revision" fmt=dec
+  IP_ID 31:16 "IP identifier" fmt=hex
+reg CAAMVID_LS 0xFFC "CAAM Version ID Register, least-significant half"
+  CONFIG_OPT 7:0 "Configuration options" fmt=hex
+  ECO_REV 15:8 "ECO revision" fmt=dec
+  INTG_OPT 23:16 "Integration options" fmt=hex
+  COMPILE_OPT 31:24 "Compile options" fmt=hex
+end
+
+########################################################################
+# GIC - Generic Interrupt Controller (Cortex-A7 integrated GIC-400)
+########################################################################
+block GICD
+reg GICD_CTLR 0x000 "Distributor Control Register"
+  ENABLEGRP0 0 "Forward group 0 interrupts" 0:"disabled" 1:"enabled"
+  ENABLEGRP1 1 "Forward group 1 interrupts" 0:"disabled" 1:"enabled"
+reg GICD_TYPER 0x004 "Interrupt Controller Type Register"
+  ITLINESNUMBER 4:0 "Max interrupts = 32 x (N+1)" fmt=div
+  CPUNUMBER 7:5 "Implemented CPU interfaces (+1)" fmt=div
+  SECURITYEXTN 10 "Security extensions" 0:"not implemented" 1:"implemented"
+  LSPI 15:11 "Lockable shared peripheral interrupts" fmt=dec
+reg GICD_IIDR 0x008 "Distributor Implementer Identification Register"
+  IMPLEMENTER 11:0 "JEP106 implementer code (0x43B = ARM)" fmt=hex
+  REVISION 15:12 "Revision" fmt=dec
+  VARIANT 19:16 "Variant" fmt=dec
+  PRODUCTID 31:24 "Product ID" fmt=hex
+reg GICD_IGROUPR%d 0x080 n=5 "Interrupt Group Register (1 bit per IRQ: 0 = group 0 / secure)"
+reg GICD_ISENABLER%d 0x100 n=5 "Interrupt Set-Enable Register (1 bit per IRQ)"
+reg GICD_ISPENDR%d 0x200 n=5 "Interrupt Set-Pending Register (1 bit per IRQ)"
+reg GICD_ISACTIVER%d 0x300 n=5 "Interrupt Set-Active Register (1 bit per IRQ)"
+reg GICD_ICFGR%d 0xC00 n=10 "Interrupt Configuration Register (2 bits per IRQ: level/edge)"
+end
+
+block GICC
+reg GICC_CTLR 0x000 "CPU Interface Control Register"
+  ENABLEGRP0 0 "Signal group 0 interrupts" 0:"disabled" 1:"enabled"
+  ENABLEGRP1 1 "Signal group 1 interrupts" 0:"disabled" 1:"enabled"
+  ACKCTL 2 "Acknowledge control"
+  FIQEN 3 "Group 0 as FIQ" 0:"IRQ" 1:"FIQ"
+  CBPR 4 "Common binary point"
+reg GICC_PMR 0x004 "Interrupt Priority Mask Register"
+  PRIORITY 7:0 "Priority mask" fmt=hex
+reg GICC_BPR 0x008 "Binary Point Register"
+  BINARY_POINT 2:0 "Priority grouping split" fmt=dec
+reg GICC_IAR 0x00C skip="Reading acknowledges the highest priority pending interrupt" "Interrupt Acknowledge Register"
+reg GICC_EOIR 0x010 skip="Write-only End Of Interrupt register" "End of Interrupt Register"
+reg GICC_RPR 0x014 "Running Priority Register"
+  PRIORITY 7:0 "Running priority" fmt=hex
+reg GICC_HPPIR 0x018 "Highest Priority Pending Interrupt Register"
+  PENDINTID 9:0 "Pending interrupt ID (1023 = none)" fmt=dec
+  CPUID 12:10 "Source CPU (SGI)" fmt=dec
+reg GICC_ABPR 0x01C "Aliased Binary Point Register"
+reg GICC_AIAR 0x020 skip="Reading acknowledges the highest priority pending group 1 interrupt" "Aliased Interrupt Acknowledge Register"
+reg GICC_AEOIR 0x024 skip="Write-only End Of Interrupt register" "Aliased End of Interrupt Register"
+reg GICC_AHPPIR 0x028 "Aliased Highest Priority Pending Interrupt Register"
+  PENDINTID 9:0 "Pending interrupt ID (1023 = none)" fmt=dec
+reg GICC_IIDR 0x0FC "CPU Interface Identification Register"
+  IMPLEMENTER 11:0 "JEP106 implementer code" fmt=hex
+  REVISION 15:12 "Revision" fmt=dec
+  ARCHITECTURE 19:16 "GIC architecture version" fmt=dec
+  PRODUCTID 31:20 "Product ID" fmt=hex
+end
+
+periph SNVS 0x020CC000 SNVS group="Security" gate=CCGR5.CG9 "Secure Non-Volatile Storage (HP + LP sections)"
+periph OCOTP 0x021BC000 OCOTP emu=no group="Security" gate=CCGR2.CG6 "On-Chip OTP controller and fuse shadow registers"
+periph CSU 0x021C0000 CSU group="Security" gate=CCGR1.CG14 "Central Security Unit"
+periph TZASC 0x021D0000 TZASC group="Security" req=0x020E4024:0x1:0x1 "TrustZone Address Space Controller (TZC-380), read only when not bypassed"
+periph DCP 0x02280000 DCP emu=no group="Security" gate=CCGR0.CG5 fam=ULL,ULZ "Data Co-Processor (AES-128, SHA, CRC)"
+periph RNGB 0x02284000 RNGB emu=no group="Security" fam=ULL,ULZ "True Random Number Generator"
+periph CAAM 0x02140000 CAAM emu=no group="Security" gate=CCGR0.CG4,CCGR0.CG5,CCGR0.CG6 fam=UL "Cryptographic Acceleration and Assurance Module"
+periph GICD 0x00A01000 GICD group="Interrupts" "GIC Distributor"
+periph GICC 0x00A02000 GICC group="Interrupts" "GIC CPU interface"

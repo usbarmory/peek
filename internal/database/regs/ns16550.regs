@@ -1,0 +1,32 @@
+# Shared register blocks
+
+########################################################################
+# 16550 compatible UART
+########################################################################
+block UART16550
+reg RBR 0 w8 skip="Reading pops a character from the receive FIFO (or reads the divisor latch when LCR.DLAB=1)" "Receiver buffer / divisor latch low"
+reg IER 1 w8 "Interrupt enable (divisor latch high when LCR.DLAB=1)"
+  ERBFI 0 "Received data available interrupt"
+  ETBEI 1 "Transmitter holding register empty interrupt"
+  ELSI 2 "Receiver line status interrupt"
+  EDSSI 3 "Modem status interrupt"
+reg IIR 2 w8 skip="Reading the interrupt identification clears a pending THR empty interrupt" "Interrupt identification"
+reg LCR 3 w8 "Line control"
+  WLS 1:0 "Word length" 0:"5 bits" 1:"6 bits" 2:"7 bits" 3:"8 bits"
+  STB 2 "Stop bits" 0:"1" 1:"1.5 / 2"
+  PEN 3 "Parity enable" 0:"no parity" 1:"parity"
+  EPS 4 "Even parity select" 0:"odd" 1:"even"
+  STICK 5 "Stick parity"
+  BREAK 6 "Break control" 0:"normal" 1:"sending break"
+  DLAB 7 "Divisor latch access" 0:"data registers" 1:"divisor latch"
+reg MCR 4 w8 "Modem control"
+  DTR 0 "Data terminal ready"
+  RTS 1 "Request to send"
+  OUT1 2 "OUT1"
+  OUT2 3 "OUT2 (interrupt enable on PCs)"
+  LOOP 4 "Loopback" 0:"normal" 1:"loopback"
+  AFE 5 "Auto flow control enable"
+reg LSR 5 w8 skip="Reading clears the overrun, parity, framing and break indications" "Line status"
+reg MSR 6 w8 skip="Reading clears the modem status delta indications" "Modem status"
+reg SCR 7 w8 "Scratch register" fmt=hex
+end

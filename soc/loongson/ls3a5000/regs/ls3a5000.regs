@@ -1,0 +1,41 @@
+# Loongson 3A5000 + LS7A1000 (QEMU virt) register database
+# (GOARCH=loong64, tags virt_loong64 or ls3a5000)
+
+block LS7A_PCH_PIC
+reg ID_LO 0x000 "PCH PIC identification (low)" fmt=hex
+reg ID_HI 0x004 "PCH PIC identification (high)"
+  IRQ_NUM 23:16 "Interrupt inputs - 1" fmt=div
+reg INT_MASK_LO 0x020 "Interrupt mask, inputs 0-31 (1 = masked)" fmt=hex
+reg INT_MASK_HI 0x024 "Interrupt mask, inputs 32-63 (1 = masked)" fmt=hex
+reg HTMSI_EN_LO 0x040 "HT message interrupt enable, inputs 0-31" fmt=hex
+reg HTMSI_EN_HI 0x044 "HT message interrupt enable, inputs 32-63" fmt=hex
+reg EDGE_LO 0x060 "Trigger mode, inputs 0-31 (1 = edge)" fmt=hex
+reg EDGE_HI 0x064 "Trigger mode, inputs 32-63 (1 = edge)" fmt=hex
+reg CLEAR_LO 0x080 skip="Write-only edge interrupt clear" "Edge interrupt clear"
+reg INT_REQUEST_LO 0x380 "Interrupt request status, inputs 0-31" fmt=hex
+reg INT_REQUEST_HI 0x384 "Interrupt request status, inputs 32-63" fmt=hex
+reg POLARITY_LO 0x3E0 "Polarity, inputs 0-31 (1 = active low)" fmt=hex
+reg POLARITY_HI 0x3E4 "Polarity, inputs 32-63 (1 = active low)" fmt=hex
+end
+
+block LS7A_RTC
+reg TOY_TRIM 0x20 "TOY clock trim" fmt=dec
+reg TOY_READ0 0x2C "Time of year (date/time)"
+  MSEC 3:0 "Tenths of second" fmt=dec
+  SEC 9:4 "Seconds" fmt=dec
+  MIN 15:10 "Minutes" fmt=dec
+  HOUR 20:16 "Hours" fmt=dec
+  DAY 25:21 "Day" fmt=dec
+  MON 31:26 "Month" fmt=dec
+reg TOY_READ1 0x30 "Time of year (year)" fmt=dec
+reg RTC_CTRL 0x40 "RTC control"
+  TOYEN 11 "TOY enable" 0:"disabled" 1:"enabled"
+  EO 8 "Oscillator enable" 0:"disabled" 1:"enabled"
+  RTCEN 13 "RTC enable" 0:"disabled" 1:"enabled"
+reg RTC_TRIM 0x60 "RTC trim" fmt=dec
+reg RTC_READ0 0x68 "RTC counter (live)" fmt=dec
+end
+
+periph UART0 0x1FE001E0 UART16550 group="Serial" "16550 compatible UART (console)"
+periph PCH_PIC 0x10000000 LS7A_PCH_PIC group="Interrupts" "LS7A platform controller hub interrupt controller"
+periph RTC 0x100D0100 LS7A_RTC group="Timers" "LS7A real time clock"

@@ -1,0 +1,133 @@
+# ARMv7-A CPU register database (any GOARCH=arm target)
+
+########################################################################
+# ARM Cortex-A7 coprocessor registers (read with MRC, not MMIO)
+########################################################################
+block CP15
+reg CPSR cp "Current Program Status Register"
+  M 4:0 "Processor mode" 16:"User" 17:"FIQ" 18:"IRQ" 19:"Supervisor" 22:"Monitor" 23:"Abort" 26:"Hyp" 27:"Undefined" 31:"System"
+  T 5 "Thumb execution state" 0:"ARM" 1:"Thumb"
+  F 6 "FIQ mask" 0:"enabled" 1:"masked"
+  I 7 "IRQ mask" 0:"enabled" 1:"masked"
+  A 8 "Asynchronous abort mask" 0:"enabled" 1:"masked"
+  E 9 "Endianness" 0:"little" 1:"big"
+  GE 19:16 "SIMD greater than or equal flags" fmt=hex
+  J 24 "Jazelle state"
+  Q 27 "Cumulative saturation"
+  V 28 "Overflow flag"
+  C 29 "Carry flag"
+  Z 30 "Zero flag"
+  N 31 "Negative flag"
+reg MIDR cp "Main ID Register"
+  REVISION 3:0 "Revision (pN)" fmt=dec
+  PARTNUM 15:4 "Primary part number" 0xC07:"Cortex-A7" 0xC09:"Cortex-A9"
+  ARCHITECTURE 19:16 "Architecture" 15:"defined by CPUID scheme"
+  VARIANT 23:20 "Variant (rN)" fmt=dec
+  IMPLEMENTER 31:24 "Implementer" 0x41:"ARM"
+reg CTR cp "Cache Type Register"
+  IMINLINE 3:0 "I-cache min line (log2 words)" fmt=dec
+  L1IP 15:14 "L1 I-cache policy" 1:"ASID-tagged VIVT" 2:"VIPT" 3:"PIPT"
+  DMINLINE 19:16 "D-cache min line (log2 words)" fmt=dec
+  ERG 23:20 "Exclusives reservation granule" fmt=dec
+  CWG 27:24 "Cache writeback granule" fmt=dec
+reg MPIDR cp "Multiprocessor Affinity Register"
+  AFF0 7:0 "CPU ID" fmt=dec
+  AFF1 15:8 "Cluster ID" fmt=dec
+  U 30 "Uniprocessor" 0:"part of multiprocessor system" 1:"uniprocessor"
+reg REVIDR cp "Revision ID Register"
+reg ID_PFR0 cp "Processor Feature Register 0"
+  STATE0 3:0 "ARM instruction set" 1:"supported"
+  STATE1 7:4 "Thumb instruction set" 3:"Thumb-2 supported"
+  STATE2 11:8 "Jazelle" fmt=dec
+  STATE3 15:12 "ThumbEE" fmt=dec
+reg ID_PFR1 cp "Processor Feature Register 1"
+  PROGRAMMERS_MODEL 3:0 "Programmers model" 1:"supported"
+  SECURITY 7:4 "Security extensions" 0:"not implemented" 1:"implemented" 2:"implemented with NSACR.RFR"
+  MPROGMOD 11:8 "M profile programmers model" fmt=dec
+  VIRTUALIZATION 15:12 "Virtualization extensions" 0:"not implemented" 1:"implemented"
+  GENTIMER 19:16 "Generic timer" 0:"not implemented" 1:"implemented"
+reg ID_DFR0 cp "Debug Feature Register 0"
+reg ID_MMFR0 cp "Memory Model Feature Register 0"
+  VMSA 3:0 "VMSA support" 5:"VMSAv7 + PXN + LPAE"
+reg ID_ISAR0 cp "Instruction Set Attribute Register 0"
+  DIVIDE 27:24 "Hardware divide" 0:"none" 1:"Thumb" 2:"ARM and Thumb"
+reg CLIDR cp "Cache Level ID Register"
+  CTYPE1 2:0 "Level 1 cache" 0:"none" 1:"I only" 2:"D only" 3:"separate I+D" 4:"unified"
+  CTYPE2 5:3 "Level 2 cache" 0:"none" 1:"I only" 2:"D only" 3:"separate I+D" 4:"unified"
+  LOUIS 23:21 "Level of unification inner shareable" fmt=dec
+  LOC 26:24 "Level of coherence" fmt=dec
+  LOUU 29:27 "Level of unification uniprocessor" fmt=dec
+reg SCTLR cp "System Control Register"
+  M 0 "MMU" 0:"disabled" 1:"enabled"
+  A 1 "Alignment fault checking" 0:"disabled" 1:"enabled"
+  C 2 "Data cache" 0:"disabled" 1:"enabled"
+  CP15BEN 5 "CP15 barrier enable"
+  SW 10 "SWP/SWPB enable"
+  Z 11 "Branch prediction" 0:"disabled" 1:"enabled"
+  I 12 "Instruction cache" 0:"disabled" 1:"enabled"
+  V 13 "Exception vectors" 0:"low (VBAR)" 1:"high (0xFFFF0000)"
+  RR 14 "Round robin cache replacement"
+  HA 17 "Hardware access flag"
+  WXN 19 "Write permission implies XN"
+  UWXN 20 "Unprivileged write implies PL1 XN"
+  FI 21 "Fast interrupts configuration"
+  VE 24 "Interrupt vectors enable"
+  EE 25 "Exception endianness" 0:"little" 1:"big"
+  NMFI 27 "Non-maskable FIQ"
+  TRE 28 "TEX remap enable"
+  AFE 29 "Access flag enable"
+  TE 30 "Thumb exception enable" 0:"ARM" 1:"Thumb"
+reg ACTLR cp "Auxiliary Control Register"
+  SMP 6 "Coherent requests (SMP)" 0:"disabled" 1:"enabled"
+  DDI 28 "Disable dual issue"
+reg CPACR cp "Coprocessor Access Control Register"
+  CP10 21:20 "CP10 (VFP) access" 0:"denied" 1:"PL1 only" 2:"reserved" 3:"full access"
+  CP11 23:22 "CP11 (VFP) access" 0:"denied" 1:"PL1 only" 2:"reserved" 3:"full access"
+  D32DIS 30 "Disable D16-D31"
+  ASEDIS 31 "Disable Advanced SIMD"
+reg NSACR cp "Non-Secure Access Control Register"
+  CP10 10 "Non-secure CP10 access" 0:"secure only" 1:"permitted"
+  CP11 11 "Non-secure CP11 access" 0:"secure only" 1:"permitted"
+  NSD32DIS 14 "Disable non-secure D16-D31"
+  NSASEDIS 15 "Disable non-secure Advanced SIMD"
+  NS_SMP 18 "Non-secure ACTLR.SMP write"
+reg TTBR0 cp "Translation Table Base Register 0"
+  IRGN1 0 "Inner region bit 1"
+  S 1 "Shareable"
+  RGN 4:3 "Outer region" 0:"non-cacheable" 1:"WB-WA" 2:"WT" 3:"WB no WA"
+  NOS 5 "Not outer shareable"
+  IRGN0 6 "Inner region bit 0"
+  BASE 31:14 "Translation table base (16 KB aligned)" fmt=hex
+reg TTBR1 cp "Translation Table Base Register 1" fmt=hex
+reg TTBCR cp "Translation Table Base Control Register"
+  N 2:0 "TTBR0 boundary" fmt=dec
+  PD0 4 "Disable TTBR0 walks"
+  PD1 5 "Disable TTBR1 walks"
+  EAE 31 "Extended address enable (LPAE)" 0:"short descriptors" 1:"long descriptors"
+reg DACR cp "Domain Access Control Register"
+  D%d 1:0 "Domain access" x=16 0:"no access" 1:"client" 2:"reserved" 3:"manager"
+reg DFSR cp "Data Fault Status Register"
+  FS 3:0 "Fault status [3:0]" fmt=hex
+  DOMAIN 7:4 "Domain" fmt=dec
+  LPAE 9 "Long descriptor format"
+  FS4 10 "Fault status [4]"
+  WNR 11 "Write not read" 0:"read" 1:"write"
+  EXT 12 "External abort type"
+reg IFSR cp "Instruction Fault Status Register"
+  FS 3:0 "Fault status [3:0]" fmt=hex
+  FS4 10 "Fault status [4]"
+  EXT 12 "External abort type"
+reg DFAR cp "Data Fault Address Register" fmt=hex
+reg IFAR cp "Instruction Fault Address Register" fmt=hex
+reg VBAR cp "Vector Base Address Register" fmt=hex
+reg CBAR cp "Configuration Base Address Register (GIC / private peripherals base)" fmt=hex
+reg CNTFRQ cp "Counter Frequency Register (Hz)" fmt=dec
+reg CNTP_CTL cp "PL1 Physical Timer Control Register"
+  ENABLE 0 "Timer enable" 0:"disabled" 1:"enabled"
+  IMASK 1 "Interrupt mask" 0:"not masked" 1:"masked"
+  ISTATUS 2 "Timer condition met" 0:"no" 1:"yes"
+reg CNTPCT_LO cp "Physical Count Register, low 32 bits (live)" fmt=dec
+reg CNTPCT_HI cp "Physical Count Register, high 32 bits" fmt=dec
+end
+
+periph CPU 0x00000000 CP15 group="CPU" "ARM coprocessor 15 system registers and CPSR"
