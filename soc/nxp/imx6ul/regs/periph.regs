@@ -455,13 +455,17 @@ end
 # ADC
 ########################################################################
 block ADC
-reg HC0 0x00 "Control register for hardware triggers 0"
+# Register layout as Vybrid (VF610) ADC, see Linux drivers/iio/adc/vf610_adc.c
+# which is used for i.MX6UL ("fsl,imx6ul-adc"). Accessing an offset that is
+# not implemented returns a bus error, causing an external abort.
+reg HC%d 0x00 n=2 stride=4 "Control register for hardware triggers %d"
   ADCH 4:0 "Input channel select" 31:"conversion disabled" 16:"reserved" 25:"VREFSH (internal reference)" 24:"reserved"
   AIEN 7 "Conversion complete interrupt enable"
 reg HS 0x08 "Status register for hardware triggers"
-  COCO0 0 "Conversion complete flag" 0:"not complete" 1:"complete"
-reg R0 0x0C skip="Reading the data result register clears the COCO0 conversion complete flag" "Data result register 0"
-reg CFG 0x44 "Configuration register"
+  COCO0 0 "HC0 conversion complete flag" 0:"not complete" 1:"complete"
+  COCO1 1 "HC1 conversion complete flag" 0:"not complete" 1:"complete"
+reg R%d 0x0C n=2 stride=4 skip="Reading the data result register clears the matching HS COCO conversion complete flag" "Data result register %d"
+reg CFG 0x14 "Configuration register"
   ADICLK 1:0 "Input clock select" 0:"IPG" 1:"IPG / 2" 2:"reserved" 3:"ADACK (async)"
   MODE 3:2 "Conversion resolution" 0:"8-bit" 1:"10-bit" 2:"12-bit" 3:"reserved"
   ADLSMP 4 "Long sample time"
@@ -473,7 +477,7 @@ reg CFG 0x44 "Configuration register"
   ADTRG 13 "Trigger select" 0:"software" 1:"hardware"
   AVGS 15:14 "Hardware average" 0:"4 samples" 1:"8 samples" 2:"16 samples" 3:"32 samples"
   OVWREN 16 "Data overwrite enable"
-reg GC 0x48 "General control register"
+reg GC 0x18 "General control register"
   ADACKEN 0 "Async clock output enable"
   DMAEN 1 "DMA enable"
   ACREN 2 "Compare function range enable"
@@ -482,17 +486,17 @@ reg GC 0x48 "General control register"
   AVGE 5 "Hardware average enable"
   ADCO 6 "Continuous conversion" 0:"single" 1:"continuous"
   CAL 7 "Calibration in progress"
-reg GS 0x4C "General status register"
+reg GS 0x1C "General status register"
   ADACT 0 "Conversion active" 0:"idle" 1:"converting"
   CALF 1 "Calibration failed" 0:"OK" 1:"failed"
   AWKST 2 "Asynchronous wakeup interrupt status"
-reg CV 0x50 "Compare value register"
+reg CV 0x20 "Compare value register"
   CV1 11:0 "Compare value 1" fmt=dec
   CV2 27:16 "Compare value 2" fmt=dec
-reg OFS 0x54 "Offset correction value register"
+reg OFS 0x24 "Offset correction value register"
   OFS 11:0 "Offset value" fmt=dec
   SIGN 12 "Offset sign" 0:"positive" 1:"negative"
-reg CAL 0x58 "Calibration value register"
+reg CAL 0x28 "Calibration value register"
   CAL_CODE 3:0 "Calibration result" fmt=dec
 end
 
