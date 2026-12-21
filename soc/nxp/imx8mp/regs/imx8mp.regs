@@ -94,6 +94,157 @@ reg CCGR%d 0x0 n=96 stride=0x10 "Clock gating register (clock root gate)"
   SETTING3 13:12 "Domain 3 clock need" 0:"not needed" 1:"RUN" 2:"RUN and WAIT" 3:"always"
 end
 
+########################################################################
+# OCOTP (fuse shadow registers)
+#
+# Shadow address = 0x400 + (bank * 4 + word) * 0x10, fuse definitions from
+# the crucible IMX8MP fusemap (IMX8MPRM), cross-checked with Linux
+# (imx8mp.dtsi nvmem cells, imx-cpufreq-dt.c, imx8mm_thermal.c,
+# soc-imx8m.c) and U-Boot (mach-imx/cpu.c, imx8m/soc.c, hab.c).
+########################################################################
+block IMX8MP_OCOTP
+reg CTRL 0x000 "OTP Controller Control Register"
+  ADDR 8:0 "OTP write/read address" fmt=hex
+  BUSY 9 "OTP controller busy" 0:"idle" 1:"busy"
+  ERROR 10 "Error flag" 0:"no error" 1:"error"
+  RELOAD_SHADOWS 11 "Reload shadow registers request"
+  WR_UNLOCK 31:16 "Write unlock key (0x3E77 to unlock)" fmt=hex
+reg LOCK 0x400 "Fuse shadow: LOCK (bank 0 word 0)"
+  TESTER_LOCK 1:0 "Tester fuses lock"
+  BOOT_CFG_LOCK 3:2 "Boot configuration fuses lock"
+  SRK_LOCK 9 "SRK hash lock" 0:"unlocked" 1:"locked"
+  SJC_RESP_LOCK 10 "SJC response lock"
+  USB_ID_LOCK 13:12 "USB ID lock"
+  MAC_ADDR_LOCK 15:14 "MAC address lock"
+  GP1_LOCK 21:20 "GP1 lock"
+  GP2_LOCK 23:22 "GP2 lock"
+reg TESTER0 0x410 "Fuse shadow: TESTER0 (bank 0 word 1)"
+  GP4_LOCK 5:4 "GP4 lock"
+  GP6_LOCK 11:10 "GP6 lock"
+  GP7_LOCK 13:12 "GP7 lock"
+  GP8_LOCK 15:14 "GP8 lock"
+  GP9_LOCK 17:16 "GP9 lock"
+reg UID_LOW 0x420 "Fuse shadow: TESTER1 - Unique ID [31:0]"
+reg UID_HIGH 0x430 "Fuse shadow: TESTER2 - Unique ID [63:32]"
+reg TESTER3 0x440 "Fuse shadow: TESTER3 (grading, feature disables)"
+  MKT_SEGMENT 6:5 "Temperature grade (market segment)" 0:"Commercial (0..95 C)" 1:"Extended commercial (-20..105 C)" 2:"Industrial (-40..105 C)" 3:"Automotive (-40..125 C)"
+  SPEED_GRADING 11:8 "Speed grading, max ARM frequency = 2300 MHz - value * 100 MHz" fmt=dec
+  EXPORT_CONTROL 16 "Export control"
+  SEC_CONFIG0 17 "SEC_CONFIG[0]"
+  CORES 19:18 "Core disable (U-Boot: 2'b10 identifies dual core parts)" 0:"quad core" 2:"dual core"
+  M7_DISABLE 21 "Cortex-M7 disable" 0:"enabled" 1:"disabled"
+  VPU_G1_DISABLE 24 "VPU G1 decoder disable" 0:"enabled" 1:"disabled"
+  VPU_G2_DISABLE 25 "VPU G2 decoder disable" 0:"enabled" 1:"disabled"
+  CAN_DISABLE 28 "FlexCAN disable" 0:"enabled" 1:"disabled"
+  CAN_FD_DISABLE 29 "FlexCAN FD disable" 0:"enabled" 1:"disabled"
+  VPU_VC8000E_DISABLE 30 "VPU VC8000E encoder disable" 0:"enabled" 1:"disabled"
+reg TESTER4 0x450 "Fuse shadow: TESTER4 (feature disables)"
+  ISP1_DISABLE 0 "ISP1 disable" 0:"enabled" 1:"disabled"
+  ISP2_DISABLE 1 "ISP2 disable" 0:"enabled" 1:"disabled"
+  DEWARP_DISABLE 2 "Dewarp disable" 0:"enabled" 1:"disabled"
+  NPU_DISABLE 3 "NPU disable" 0:"enabled" 1:"disabled"
+  AUDIO_PROCESSOR_DISABLE 4 "Audio processor (HiFi4 DSP) disable" 0:"enabled" 1:"disabled"
+  ASRC_DISABLE 5 "ASRC disable" 0:"enabled" 1:"disabled"
+  GPU2D_DISABLE 6 "GPU 2D disable" 0:"enabled" 1:"disabled"
+  GPU3D_DISABLE 7 "GPU 3D disable" 0:"enabled" 1:"disabled"
+  USB1_DISABLE 8 "USB1 disable" 0:"enabled" 1:"disabled"
+  USB2_DISABLE 9 "USB2 disable" 0:"enabled" 1:"disabled"
+  PCIE1_DISABLE 11 "PCIe disable" 0:"enabled" 1:"disabled"
+  ENET1_DISABLE 13 "ENET1 (EQOS) disable" 0:"enabled" 1:"disabled"
+  ENET2_DISABLE 14 "ENET2 (FEC) disable" 0:"enabled" 1:"disabled"
+  MIPI_CSI1_DISABLE 15 "MIPI CSI1 disable" 0:"enabled" 1:"disabled"
+  MIPI_CSI2_DISABLE 16 "MIPI CSI2 disable" 0:"enabled" 1:"disabled"
+  MIPI_DSI1_DISABLE 17 "MIPI DSI disable" 0:"enabled" 1:"disabled"
+  LVDS1_DISABLE 19 "LVDS1 disable" 0:"enabled" 1:"disabled"
+  LVDS2_DISABLE 20 "LVDS2 disable" 0:"enabled" 1:"disabled"
+  EARC_RX_DISABLE 30 "eARC RX disable" 0:"enabled" 1:"disabled"
+reg TESTER5 0x460 "Fuse shadow: TESTER5"
+reg BOOT_CFG0 0x470 "Fuse shadow: BOOT_CFG0 (boot / security)"
+  FLEXSPI_AUTO_PROBE_TYPE 1:0 "FlexSPI auto probe type"
+  FLEXSPI_AUTO_PROBE_EN 2 "FlexSPI auto probe enable"
+  OVERRIDE_FLEXSPI_BT_SEL_VAL 4:3 "FlexSPI boot select override value"
+  OVERRIDE_FLEXSPI_BT_SEL 5 "FlexSPI boot select override"
+  OVERRIDE_NAND_PG_PER_BLK_VAL 7:6 "NAND pages per block override value"
+  OVERRIDE_NAND_PG_PER_BLK 8 "NAND pages per block override"
+  OVERRIDE_USDHC_BT_SEL_VAL 10:9 "uSDHC boot select override value"
+  OVERRIDE_USDHC_BT_SEL 11 "uSDHC boot select override"
+  BOOT_MODE_FUSES 15:12 "Boot device" fmt=hex
+  KTE 20 "Kill trace enable"
+  SJC_DISABLE 21 "Secure JTAG controller disable" 0:"enabled" 1:"disabled"
+  JTAG_SMODE 23:22 "JTAG security mode" 0:"JTAG enabled" 1:"secure JTAG" 2:"reserved" 3:"no debug"
+  SEC_CONFIG1 25 "SEC_CONFIG[1] (HAB)" 0:"Open" 1:"Closed"
+  JTAG_HEO 26 "JTAG HAB enable override"
+  BT_FUSE_SEL 28 "Boot fuse select" 0:"use pins" 1:"use fuses"
+  FORCE_COLD_BOOT 29 "Force cold boot"
+reg BOOT_CFG1 0x480 "Fuse shadow: BOOT_CFG1 (boot parameters)"
+  FLEXSPI_FREQ_SEL 2:0 "FlexSPI frequency select"
+  FLEXSPI_DUMMY_CYCLE_SEL 6:3 "FlexSPI dummy cycle select"
+  DCACHE_DIS 8 "D-cache disable"
+  BT_FREQ_SEL 9 "Boot frequency select"
+  WDOG_EN 10 "Boot watchdog enable"
+  TZASC_ENABLE 11 "TZASC enable"
+  ICACHE_DIS 12 "I-cache disable"
+  BT_LPB_POLARITY 13 "Low power boot polarity"
+  WDOG_TIMEOUT_SELECT 17:16 "Boot watchdog timeout select"
+  FLEXSPI_HOLD_TIME_SEL 19:18 "FlexSPI hold time select"
+  FORCE_BT_FROM_FUSE 20 "Force boot from fuses"
+  SDP_DISABLE 21 "Serial download disable" 0:"enabled" 1:"disabled"
+  ROM_NO_LOG 22 "ROM log disable"
+  NOC_ID_REMAP_BYPASS 23 "NoC ID remap bypass"
+  DCACHE_BYPASS_DIS 24 "D-cache bypass disable"
+  RECOVER_ECSPI_BOOT_EN 25 "Recovery boot from ECSPI enable"
+  ECSPI_CS_SEL 27:26 "Recovery ECSPI chip select"
+  ECSPI_ADDR_SEL 28 "Recovery ECSPI address select"
+  ECSPI_PORT_SEL 31:29 "Recovery ECSPI port select"
+reg BOOT_CFG2 0x490 "Fuse shadow: BOOT_CFG2 (SD/MMC boot parameters)"
+  USDHC_MFG_VOL_SEL 0 "uSDHC manufacture mode voltage select"
+  USDHC_VOL_SEL 1 "uSDHC voltage select"
+  SD_SPEED 3:2 "SD speed"
+  SDMMC_BUS_WIDTH 5:4 "SD/MMC bus width"
+  EMMC_FAST_BT 6 "eMMC fast boot"
+  USDHC_PWR_EN 7 "uSDHC power cycle enable"
+  SDMMC_DLL_DLY 14:8 "SD/MMC DLL delay" fmt=hex
+  USDHC_DLL_SEL 15 "uSDHC DLL select"
+  USDHC_DLL_EN 16 "uSDHC DLL enable"
+  USDHC_PAD_SION_EN 18 "uSDHC pad SION enable"
+  IMG_CNTN_SET1_OFFSET 22:19 "Secondary image container offset" fmt=dec
+  RECOVERY_SDMMC_BOOT_DIS 23 "Recovery SD/MMC boot disable"
+  USDHC_OVRD_PAD_SETTING_LOW8 31:24 "uSDHC override pad settings [7:0]" fmt=hex
+reg BOOT_CFG3 0x4A0 "Fuse shadow: BOOT_CFG3 (boot parameters)"
+reg BOOT_CFG4 0x4B0 "Fuse shadow: BOOT_CFG4 (NAND boot parameters)"
+reg SRK%d 0x580 n=8 stride=0x10 "Fuse shadow: SRK hash word (HAB public key table hash)"
+reg SJC_RESP%d 0x600 n=2 stride=0x10 skip="Secure JTAG response key is read-locked and secret" "Fuse shadow: SJC response"
+reg USB_ID 0x620 "Fuse shadow: USB IDs"
+  USB_VID 15:0 "USB vendor ID" fmt=hex
+  USB_PID 31:16 "USB product ID" fmt=hex
+reg FIELD_RETURN 0x630 "Fuse shadow: FIELD_RETURN (returned when 0x28001405, U-Boot hab.c)" fmt=hex
+reg MAC_ADDR0 0x640 "Fuse shadow: MAC_ADDR0 (ENET1 MAC address low)"
+reg MAC_ADDR1 0x650 "Fuse shadow: MAC_ADDR1 (ENET1 high / ENET2 low)"
+reg MAC_ADDR2 0x660 "Fuse shadow: MAC_ADDR2 (ENET2 MAC address high)"
+reg SRK_REVOKE 0x670 "Fuse shadow: SRK_REVOKE"
+  CST_SRK_REVOKE 3:0 "Revoked HAB SRK keys" fmt=hex
+reg GP1_%d 0x780 n=2 stride=0x10 "Fuse shadow: GP1 (general purpose, user defined)"
+reg GP2_%d 0x7A0 n=2 stride=0x10 "Fuse shadow: GP2 (general purpose, user defined)"
+reg TMU_TRIM2 0xD90 "Fuse shadow: TMU calibration (Linux imx8mm_thermal.c)"
+  BUF_VERF_SEL 7:6 "Buffer VREF select" fmt=dec
+  BUF_SLOP_SEL 11:8 "Buffer slope select" fmt=dec
+  BJT_CUR 15:12 "BJT current trim" fmt=dec
+  BGR 19:16 "Bandgap trim" fmt=dec
+  VLSB 23:20 "VLSB trim" fmt=dec
+reg TMU_TRIM3 0xDA0 "Fuse shadow: TMU calibration"
+  TCA40_0 27:16 "Probe 0 40 C code" fmt=dec
+  TCA25_0_LSB 31:28 "Probe 0 25 C code [3:0]" fmt=hex
+reg TMU_TRIM4 0xDB0 "Fuse shadow: TMU calibration"
+  TCA25_0_MSB 7:0 "Probe 0 25 C code [11:4]" fmt=hex
+  TCA105_0 19:8 "Probe 0 105 C code" fmt=dec
+  TCA40_1 31:20 "Probe 1 40 C code" fmt=dec
+reg TMU_TRIM5 0xDC0 "Fuse shadow: TMU calibration"
+  TCA25_1 11:0 "Probe 1 25 C code" fmt=dec
+  TCA105_1 23:12 "Probe 1 105 C code" fmt=dec
+reg UID_EXT_LOW 0xE00 "Fuse shadow: Unique ID [95:64]"
+reg UID_EXT_HIGH 0xE10 "Fuse shadow: Unique ID [127:96]"
+end
+
 periph GICD 0x38800000 GICD3 group="Interrupts" "GICv3 distributor"
 periph GICR0 0x38880000 GICR3 group="Interrupts" "GICv3 redistributor of CPU0 (RD and SGI frames)"
 periph ANAMIX 0x30360000 IMX8M_ANAMIX group="Clocks & Power" "Analog mixer (silicon version)"
@@ -114,4 +265,5 @@ periph WDOG3 0x302a0000 WDOG group="Timers" req=nz:0x30384550:0x3 "Watchdog 3"
 periph USDHC1 0x30b40000 USDHC group="Storage" req=nz:0x30384510:0x3 "uSDHC 1"
 periph USDHC2 0x30b50000 USDHC group="Storage" req=nz:0x30384520:0x3 "uSDHC 2 (SD card on the EVK)"
 periph USDHC3 0x30b60000 USDHC group="Storage" req=nz:0x303845e0:0x3 "uSDHC 3 (eMMC on the EVK)"
+periph OCOTP 0x30350000 IMX8MP_OCOTP group="Security" req=nz:0x30384220:0x3 "On-Chip OTP controller (fuses)"
 periph SNVS 0x30370000 SNVS group="Security" req=nz:0x30384470:0x3 "Secure Non-Volatile Storage"

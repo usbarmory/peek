@@ -129,4 +129,45 @@ func imx8mpSummary(s *explorer.Summarizer) {
 			9: "Check", 11: "Non-Secure", 13: "Trusted", 15: "Secure"}
 		s.Add("Security", "SNVS SSM state", states[explorer.Bits(hpsr, 8, 4)], "", "SNVS.HPSR")
 	}
+
+	imx8mpFuses(s)
+}
+
+var tempGrades = []string{"Commercial (0..95 °C)", "Extended commercial (-20..105 °C)",
+	"Industrial (-40..105 °C)", "Automotive (-40..125 °C)"}
+
+func imx8mpFuses(s *explorer.Summarizer) {
+	lo, ok1 := s.R("OCOTP", "UID_LOW")
+	hi, ok2 := s.R("OCOTP", "UID_HIGH")
+	xlo, ok3 := s.R("OCOTP", "UID_EXT_LOW")
+	xhi, ok4 := s.R("OCOTP", "UID_EXT_HIGH")
+
+	if ok1 && ok2 && ok3 && ok4 {
+		s.Add("System", "Unique ID", fmt.Sprintf("%08X%08X%08X%08X", xhi, xlo, hi, lo), "OCOTP 128-bit UID", "OCOTP.UID_LOW")
+	}
+
+	if t3, ok := s.R("OCOTP", "TESTER3"); ok {
+		// U-Boot mach-imx/cpu.c, Linux imx-cpufreq-dt.c
+		s.Add("System", "Speed grade", fmt.Sprintf("%d MHz", 2300-100*explorer.Bits(t3, 8, 4)), "OCOTP TESTER3[11:8]", "OCOTP.TESTER3")
+		s.Add("System", "Temperature grade", tempGrades[explorer.Bits(t3, 5, 2)], "OCOTP TESTER3[6:5]", "OCOTP.TESTER3")
+	}
+
+	if b, ok := s.R("OCOTP", "BOOT_CFG0"); ok {
+		hab := "Open"
+		if explorer.Bits(b, 25, 1) == 1 {
+			hab = "Closed"
+		}
+		s.Add("Security", "HAB (SEC_CONFIG[1])", hab, "", "OCOTP.BOOT_CFG0")
+	}
+
+	if v, ok := s.R("OCOTP", "SRK0"); ok {
+		srk := "not programmed"
+		if v != 0 {
+			srk = "programmed"
+		}
+		if l, ok := s.R("OCOTP", "LOCK"); ok && explorer.Bits(l, 9, 1) == 1 {
+			srk += " (locked)"
+		}
+		s.Add("Security", "HAB SRK hash", srk, "OCOTP SRK0..7", "OCOTP.SRK0")
+	}
 }

@@ -195,6 +195,10 @@ func arm64Sim(variant string) explorer.Bus {
 		b.mmio[0x30370014] = 0x80000b00
 		b.mmio[0x30b50024] = 0xff8d0088
 		b.mmio[0x30280000] = 0x30
+		// OCOTP: UID, 1800 MHz industrial grade, HAB open
+		b.mmio[0x30350420], b.mmio[0x30350430] = 0x12345678, 0x9abcdef0
+		b.mmio[0x30350440] = 5<<8 | 2<<5
+		b.mmio[0x30350e00], b.mmio[0x30350e10] = 0x0badc0de, 0x00c0ffee
 	}
 
 	b.trap = func(b *strictSim, name string) string {

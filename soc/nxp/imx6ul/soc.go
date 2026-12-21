@@ -361,11 +361,19 @@ func (s *imx6ulSummary) system() {
 	}
 
 	if cfg3, ok := s.R("OCOTP", "CFG3"); ok {
-		grade := []string{"528 MHz", "reserved", "792 MHz", "900 MHz"}[explorer.Bits(cfg3, 16, 2)]
+		// OCOTP_CFG3[17:16], 2'b00 is reserved (Linux imx6q-cpufreq.c)
+		grade := []string{"reserved", "528 MHz", "792 MHz", "900 MHz"}[explorer.Bits(cfg3, 16, 2)]
 		if s.E.Family == "UL" {
-			grade = []string{"528 MHz", "reserved", "696 MHz", "reserved"}[explorer.Bits(cfg3, 16, 2)]
+			grade = []string{"reserved", "528 MHz", "696 MHz", "reserved"}[explorer.Bits(cfg3, 16, 2)]
 		}
 		s.Add("System", "Speed grade", grade, "OCOTP CFG3 fuse", "OCOTP.CFG3")
+	}
+
+	if mem0, ok := s.R("OCOTP", "MEM0"); ok {
+		// Linux imx_thermal.c, U-Boot mach-imx/cpu.c
+		grades := []string{"Commercial (0..95 °C)", "Extended commercial (-20..105 °C)",
+			"Industrial (-40..105 °C)", "Automotive (-40..125 °C)"}
+		s.Add("System", "Temperature grade", grades[explorer.Bits(mem0, 6, 2)], "OCOTP MEM0[7:6]", "OCOTP.MEM0")
 	}
 }
 
